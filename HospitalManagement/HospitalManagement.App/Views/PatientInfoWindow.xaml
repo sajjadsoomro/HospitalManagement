@@ -1,106 +1,126 @@
-﻿<Window x:Class="HospitalManagement.App.Views.PatientInfoWindow"
+<Window x:Class="HospitalManagement.App.Views.PatientInfoWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:System="clr-namespace:System;assembly=System.Runtime"
         xmlns:DataModels="clr-namespace:HospitalManagement.Data.DataModels;assembly=HospitalManagement.Data"
-        mc:Ignorable="d"
-        Title="Edit Patient" Height="800" Width="550"
-        WindowStartupLocation="CenterScreen">
-
+        Title="Patient Registration" Width="700" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <Window.Resources>
-        <ObjectDataProvider x:Key="dataFromEnum" MethodName="GetValues"
-                            ObjectType="{x:Type System:Enum}">
+        <ObjectDataProvider x:Key="dataFromEnum" MethodName="GetValues" ObjectType="{x:Type System:Enum}">
             <ObjectDataProvider.MethodParameters>
-                <x:Type TypeName="DataModels:Gender"/>
+                <x:Type TypeName="DataModels:Gender" />
             </ObjectDataProvider.MethodParameters>
         </ObjectDataProvider>
     </Window.Resources>
 
-    <Grid Margin="20">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}">
+    <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Title -->
-        <TextBlock Text="Patient Details"
-                   Style="{StaticResource MaterialDesignHeadline5TextBlock}"
-                   HorizontalAlignment="Center" 
-                   Margin="0,10" />
+        <TextBlock Text="Patient registration" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
 
-        <!-- Form Fields -->
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="10">
-                <!-- First Name -->
-                <TextBox materialDesign:HintAssist.Hint="First Name"
-                         Text="{Binding EditablePatient.FirstName, UpdateSourceTrigger=PropertyChanged}"
-                         MaxLength="50"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}" />
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition />
+                <RowDefinition />
+                <RowDefinition />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
 
-                <!-- Last Name -->
-                <TextBox Margin="0,20,0,0" materialDesign:HintAssist.Hint="Last Name"
-                         Text="{Binding EditablePatient.LastName, UpdateSourceTrigger=PropertyChanged}"
-                         MaxLength="50"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}" />
+            <TextBox Text="{Binding EditablePatient.MedicalRecordNumber}" IsReadOnly="True"
+                     materialDesign:HintAssist.Hint="Medical record number" Margin="4" />
+            <DatePicker Grid.Column="1" SelectedDate="{Binding EditablePatient.DateOfBirth, UpdateSourceTrigger=PropertyChanged}"
+                        materialDesign:HintAssist.Hint="Date of birth *" Margin="4" />
+            <TextBox Grid.Row="1" Text="{Binding EditablePatient.FirstName, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="First name *" MaxLength="50" Margin="4" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EditablePatient.LastName, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Last name *" MaxLength="50" Margin="4" />
+            <ComboBox Grid.Row="2" ItemsSource="{Binding Source={StaticResource dataFromEnum}}"
+                      SelectedItem="{Binding EditablePatient.Gender, UpdateSourceTrigger=PropertyChanged}"
+                      materialDesign:HintAssist.Hint="Gender *" Margin="4" />
+            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding EditablePatient.PhoneNumber, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Phone *" MaxLength="50" Margin="4" />
+            <ComboBox Grid.Row="3" ItemsSource="{Binding Doctors}" SelectedItem="{Binding EditablePatient.Doctor, UpdateSourceTrigger=PropertyChanged}"
+                      DisplayMemberPath="DoctorName" materialDesign:HintAssist.Hint="Assigned doctor" Margin="4" />
+            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding EditablePatient.Email, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Email" MaxLength="254" Margin="4" />
+        </Grid>
 
-                <!-- Date of Birth -->
-                <DatePicker Margin="0,20,0,0" materialDesign:HintAssist.Hint="Date of Birth"
-                            Style="{StaticResource MaterialDesignOutlinedDatePicker}"
-                            SelectedDate="{Binding EditablePatient.DateOfBirth, UpdateSourceTrigger=PropertyChanged}" />
+        <Grid Grid.Row="2" Margin="4,12,4,0">
+            <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <TextBlock Text="Emergency contact" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBox Grid.Column="1" Text="{Binding EditablePatient.EmergencyContactName, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Name" Margin="4" />
+            <TextBox Grid.Column="2" Text="{Binding EditablePatient.EmergencyContactPhone, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Phone" Margin="4" />
+            <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EditablePatient.EmergencyContactRelationship, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Relationship" Margin="4" />
+            <CheckBox Grid.Row="1" Grid.Column="2" Content="Consent captured"
+                      IsChecked="{Binding EditablePatient.ConsentToTreatment, UpdateSourceTrigger=PropertyChanged}" Margin="8" />
+        </Grid>
 
-                <!-- Gender -->
-                <ComboBox Margin="0,20,0,0" materialDesign:HintAssist.Hint="Gender"
-                          ItemsSource="{Binding Source={StaticResource dataFromEnum}}"
-                          Style="{StaticResource MaterialDesignOutlinedComboBox}"
-                          SelectedItem="{Binding EditablePatient.Gender, UpdateSourceTrigger=PropertyChanged}">
-                </ComboBox>
+        <Grid Grid.Row="3" Margin="4,8,4,0">
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <TextBox Text="{Binding EditablePatient.Address, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Address" AcceptsReturn="True" Height="64" Margin="4" />
+            <TextBox Grid.Column="1" Text="{Binding EditablePatient.MedicalHistory, UpdateSourceTrigger=PropertyChanged}"
+                     materialDesign:HintAssist.Hint="Medical history" AcceptsReturn="True" Height="64" Margin="4" />
+        </Grid>
 
-                <!-- Phone Number -->
-                <TextBox Margin="0,20,0,0" materialDesign:HintAssist.Hint="Phone Number"
-                         Text="{Binding EditablePatient.PhoneNumber, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}" />
-
-                <!-- Assigned Doctor -->
-                <ComboBox Margin="0,20,0,0" materialDesign:HintAssist.Hint="Assigned Doctor"
-                          Style="{StaticResource MaterialDesignOutlinedComboBox}"
-                          SelectedValue="{Binding EditablePatient.Doctor, UpdateSourceTrigger=PropertyChanged}"
-                          DisplayMemberPath="DoctorName"
-                          ItemsSource="{Binding Doctors}" />
-
-                <!-- Email -->
-                <TextBox Margin="0,20,0,0" materialDesign:HintAssist.Hint="Email (Optional)"
-                         Text="{Binding EditablePatient.Email, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}" />
-
-                <!-- Address -->
-                <TextBox Margin="0,20,0,0" materialDesign:HintAssist.Hint="Address (Optional)"
-                         Text="{Binding EditablePatient.Address, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}" 
-                         AcceptsReturn="True"
-                         Height="80" />
-
-                <!-- Medical History -->
-                <TextBox Margin="0,20,0,0" materialDesign:HintAssist.Hint="Medical History (Optional)"
-                         Text="{Binding EditablePatient.MedicalHistory, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource MaterialDesignOutlinedTextBox}" 
-                         AcceptsReturn="True"
-                         Height="80" />
+        <Border Grid.Row="4" Margin="4,12,4,0" Padding="10" BorderBrush="DarkOrange" BorderThickness="1">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDuplicateReviewVisible}" Value="True">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel>
+                <TextBlock Text="Potential duplicate records" FontWeight="SemiBold" />
+                <TextBlock Text="Review a matching record before continuing." Foreground="#666" Margin="0,4,0,8" />
+                <ListBox ItemsSource="{Binding PotentialDuplicates}" SelectedItem="{Binding SelectedDuplicate}"
+                         DisplayMemberPath="MedicalRecordNumber" Height="64" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                    <Button Content="Merge into selected" Command="{Binding MergeIntoSelectedCommand}" Margin="4" Padding="12,6" />
+                    <Button Content="Continue as new" Command="{Binding ProceedWithDuplicateCommand}" Margin="4" Padding="12,6" />
+                </StackPanel>
             </StackPanel>
-        </ScrollViewer>
+        </Border>
 
-        <!-- Buttons -->
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10">
-            <Button Content="Cancel" 
-                    Command="{Binding CancelCommand}" 
-                    Style="{StaticResource MaterialDesignOutlinedButton}" 
-                    Margin="0,0,10,0" />
-            <Button Content="Save" 
-                    Command="{Binding SaveCommand}" 
-                    Style="{StaticResource MaterialDesignRaisedButton}" />
+        <StackPanel Grid.Row="5">
+            <Expander Header="Appointment history" Margin="4">
+                <DataGrid ItemsSource="{Binding Visits}" AutoGenerateColumns="False" IsReadOnly="True" Height="140" CanUserAddRows="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Date" Binding="{Binding AppointmentDateTime,StringFormat=g}" Width="*"/>
+                        <DataGridTextColumn Header="Doctor" Binding="{Binding Doctor.DoctorName}" Width="*"/>
+                        <DataGridTextColumn Header="Reason" Binding="{Binding ReasonForVisit}" Width="*"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Expander>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#8A1C1C" TextWrapping="Wrap" Margin="4,8" />
+        </StackPanel>
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Command="{Binding CancelCommand}" Margin="4" Padding="16,7" Style="{StaticResource MaterialDesignOutlinedButton}" />
+            <Button Content="Save" Command="{Binding SaveCommand}" Margin="4" Padding="16,7" Style="{StaticResource MaterialDesignRaisedButton}" />
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Window>

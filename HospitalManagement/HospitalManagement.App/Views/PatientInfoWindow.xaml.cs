@@ -22,7 +22,7 @@ namespace HospitalManagement.App.Views
     /// </summary>
     public partial class PatientInfoWindow : Window
     {
-        public PatientInfoWindow(PatientModel selectedPatient)
+        public PatientInfoWindow(PatientModel? selectedPatient)
         {
             InitializeComponent();
 

@@ -1,84 +1,65 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using HospitalManagement.App.Commands;
-using HospitalManagement.App.Views;
-using HospitalManagement.Data.DataManagers;
-using LiveChartsCore;
-using LiveChartsCore.Drawing;
-using LiveChartsCore.Kernel.Events;
-using LiveChartsCore.Kernel.Sketches;
-using LiveChartsCore.Measure;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Drawing.Geometries;
-using LiveChartsCore.SkiaSharpView.Drawing;
-using LiveChartsCore.SkiaSharpView.Extensions;
-using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.VisualElements;
-using LiveChartsCore.VisualElements;
-using SkiaSharp;
-using HospitalManagement.Data.DataModels;
-using System.Collections.ObjectModel;
+using HospitalManagement.App.Security;
 using HospitalManagement.App.Styles;
+using HospitalManagement.App.Views;
 
-namespace HospitalManagement.App.ViewModels
+namespace HospitalManagement.App.ViewModels;
+
+public sealed class MainWindowViewModel : BaseViewModel
 {
-    public class MainWindowViewModel : BaseViewModel
+    private readonly ISessionService _session;
+    private TabItemModel? _selectedTab;
+
+    public MainWindowViewModel(IAuthorizationService authorization, ISessionService session)
     {
-        private TabItemModel _selectedTab;
+        _session = session;
+        Tabs = new ObservableCollection<TabItemModel>();
+        if (authorization.HasPermission(AppPermission.ViewDashboard))
+            Tabs.Add(new TabItemModel { Title = "Dashboard", Icon = "ViewDashboard", Content = new DashboardView() });
+        if (authorization.HasPermission(AppPermission.ReadPatients))
+            Tabs.Add(new TabItemModel { Title = "Patients", Icon = "AccountInjury", Content = new PatientsView() });
+        if (authorization.HasPermission(AppPermission.ReadDoctors))
+            Tabs.Add(new TabItemModel { Title = "Doctors", Icon = "Doctor", Content = new DoctorsView() });
+        if (authorization.HasPermission(AppPermission.ReadAppointments))
+            Tabs.Add(new TabItemModel { Title = "Appointments", Icon = "Calendar", Content = new AppointmentsView() });
+        if (authorization.HasPermission(AppPermission.AdministerUsers))
+            Tabs.Add(new TabItemModel { Title = "Accounts", Icon = "AccountKey", Content = new AccountsView() });
 
-
-        public MainWindowViewModel()
+        var visits = Tabs.FirstOrDefault(t => t.Content is AppointmentsView);
+        if (visits?.Content.DataContext is AppointmentsViewModel worklist)
         {
-            Tabs = new ObservableCollection<TabItemModel>
-            {
-                new TabItemModel
-                {
-                    Title = "Dashboard",
-                    Icon = "ViewDashboard",
-                    Content = new DashboardView() // Your UserControl
-                },
-                new TabItemModel
-                {
-                    Title = "Patients",
-                    Icon = "AccountInjury",
-                    Content = new PatientsView() // Your UserControl
-                },
-                new TabItemModel
-                {
-                    Title = "Doctors",
-                    Icon = "Doctor",
-                    Content = new DoctorsView() // Your UserControl
-                }
-                //new TabItemModel
-                //{
-                //    Title = "Search",
-                //    Icon = "Magnify",
-                //    Content = new SearchView() // Your UserControl
-                //}
-            };
-
-            SelectedTab = Tabs[0]; // Default selected tab
+            if (Tabs.FirstOrDefault(t => t.Content is DashboardView)?.Content.DataContext is DashboardViewModel dashboard)
+                dashboard.VisitsRequested += section => { worklist.Open(section); SelectedTab = visits; };
+            if (Tabs.FirstOrDefault(t => t.Content is PatientsView)?.Content.DataContext is PatientsViewModel patients)
+                patients.HistoryRequested = patient => { worklist.Open("All", patient); SelectedTab = visits; };
         }
-
-        public ObservableCollection<TabItemModel> Tabs { get; }
-
-        public TabItemModel SelectedTab
+        SelectedTab = Tabs.FirstOrDefault();
+        LogoutCommand = new RelayCommand(_ =>
         {
-            get => _selectedTab;
-            set
-            {
-                _selectedTab = value;
-                OnPropertyChanged();
-            }
-        }
-
-
-
-
-
+            _session.End();
+            LogoutRequested?.Invoke(this, EventArgs.Empty);
+        });
     }
 
-    
+    public ObservableCollection<TabItemModel> Tabs { get; }
+    public string SignedInUser => $"{_session.CurrentUser?.Username} ({_session.CurrentUser?.Role})";
+    public ICommand LogoutCommand { get; }
+    public event EventHandler? LogoutRequested;
+
+    public TabItemModel? SelectedTab
+    {
+        get => _selectedTab;
+        set
+        {
+            if (_selectedTab == value) return;
+            _selectedTab = value;
+            OnPropertyChanged(nameof(SelectedTab));
+            if (value?.Content.DataContext is DashboardViewModel dashboard && !dashboard.IsLoading)
+                _ = dashboard.RefreshAsync();
+            if (value?.Content.DataContext is AppointmentsViewModel visits)
+                _ = visits.RefreshAsync();
+        }
+    }
 }

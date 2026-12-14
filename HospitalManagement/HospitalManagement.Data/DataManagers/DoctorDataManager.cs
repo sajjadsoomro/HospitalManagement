@@ -14,10 +14,13 @@ namespace HospitalManagement.Data.DataManagers
 
         public async Task<IEnumerable<DoctorModel>> GetAllDoctorsAsync()
         {
-            return await _context.Doctors.ToListAsync();
+            return await _context.Doctors
+                .OrderByDescending(doctor => doctor.IsActive)
+                .ThenBy(doctor => doctor.DoctorName)
+                .ToListAsync();
         }
 
-        public async Task<DoctorModel> GetDoctorByIdAsync(int id)
+        public async Task<DoctorModel?> GetDoctorByIdAsync(int id)
         {
             return await _context.Doctors.FindAsync(id);
         }

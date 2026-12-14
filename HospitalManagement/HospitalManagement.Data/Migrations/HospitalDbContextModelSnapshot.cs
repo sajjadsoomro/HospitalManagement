@@ -17,10 +17,64 @@ namespace HospitalManagement.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "6.0.0")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder, 1L, 1);
+            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("HospitalManagement.Data.DataModels.AppointmentChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ChangedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("PreviousDoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PreviousReasonForVisit")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("PreviousStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PreviousTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("VisitTime")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.ToTable("AppointmentChanges");
+                });
 
             modelBuilder.Entity("HospitalManagement.Data.DataModels.AppointmentModel", b =>
                 {
@@ -28,9 +82,10 @@ namespace HospitalManagement.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("AppointmentDateTime")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetime2");
 
                     b.Property<int>("DoctorId")
@@ -43,6 +98,7 @@ namespace HospitalManagement.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -60,31 +116,93 @@ namespace HospitalManagement.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Address")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Department")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("DoctorName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("Email")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("bit");
 
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Schedule")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Specialization")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
                     b.ToTable("Doctors");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = -1001,
+                            Address = "Demo Clinic, Training Wing",
+                            Department = "Outpatient Medicine",
+                            DoctorName = "[DEMO] Dr. Ava",
+                            Email = "ava.demo@example.invalid",
+                            IsActive = true,
+                            IsAvailable = true,
+                            PhoneNumber = "+1-555-0101",
+                            Schedule = "Mon-Fri 09:00-17:00",
+                            Specialization = "General Medicine"
+                        },
+                        new
+                        {
+                            Id = -1002,
+                            Address = "Demo Clinic, Training Wing",
+                            Department = "Cardiology",
+                            DoctorName = "[DEMO] Dr. Noah",
+                            Email = "noah.sample@example.invalid",
+                            IsActive = true,
+                            IsAvailable = true,
+                            PhoneNumber = "+1-555-0102",
+                            Schedule = "Mon-Wed 09:00-15:00",
+                            Specialization = "Cardiology"
+                        },
+                        new
+                        {
+                            Id = -1003,
+                            Address = "Demo Clinic, Training Wing",
+                            Department = "Pediatrics",
+                            DoctorName = "[DEMO] Dr. Mia",
+                            Email = "mia.test@example.invalid",
+                            IsActive = true,
+                            IsAvailable = true,
+                            PhoneNumber = "+1-555-0103",
+                            Schedule = "Tue-Sat 10:00-18:00",
+                            Specialization = "Pediatrics"
+                        });
                 });
 
             modelBuilder.Entity("HospitalManagement.Data.DataModels.PatientModel", b =>
@@ -93,19 +211,39 @@ namespace HospitalManagement.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"), 1L, 1);
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Address")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ConsentCapturedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("ConsentToTreatment")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("DateOfBirth")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("DoctorId")
+                    b.Property<int?>("DoctorId")
                         .HasColumnType("int");
 
                     b.Property<string>("Email")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<string>("EmergencyContactName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EmergencyContactPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EmergencyContactRelationship")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -123,15 +261,146 @@ namespace HospitalManagement.Data.Migrations
                     b.Property<string>("MedicalHistory")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("MedicalRecordNumber")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("PhoneNumber")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("DoctorId");
 
+                    b.HasIndex("MedicalRecordNumber")
+                        .IsUnique();
+
                     b.ToTable("Patients");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = -2001,
+                            Address = "Demo Clinic Training Address",
+                            ConsentCapturedUtc = new DateTime(2026, 1, 15, 10, 0, 0, 0, DateTimeKind.Utc),
+                            ConsentToTreatment = true,
+                            DateOfBirth = new DateTime(1988, 4, 12, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "ava.demo@example.invalid",
+                            EmergencyContactName = "Jordan Demo",
+                            EmergencyContactPhone = "+1-555-0291",
+                            EmergencyContactRelationship = "Sibling",
+                            FirstName = "Ava",
+                            Gender = 1,
+                            LastName = "Demo",
+                            MedicalRecordNumber = "MRN-DEMO-0001",
+                            PhoneNumber = "+1-555-0201"
+                        },
+                        new
+                        {
+                            Id = -2002,
+                            Address = "Demo Clinic Training Address",
+                            ConsentCapturedUtc = new DateTime(2026, 2, 10, 11, 30, 0, 0, DateTimeKind.Utc),
+                            ConsentToTreatment = true,
+                            DateOfBirth = new DateTime(1976, 9, 3, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "noah.sample@example.invalid",
+                            EmergencyContactName = "Casey Sample",
+                            EmergencyContactPhone = "+1-555-0292",
+                            EmergencyContactRelationship = "Partner",
+                            FirstName = "Noah",
+                            Gender = 0,
+                            LastName = "Sample",
+                            MedicalRecordNumber = "MRN-DEMO-0002",
+                            PhoneNumber = "+1-555-0202"
+                        },
+                        new
+                        {
+                            Id = -2003,
+                            Address = "Demo Clinic Training Address",
+                            ConsentCapturedUtc = new DateTime(2026, 3, 5, 9, 15, 0, 0, DateTimeKind.Utc),
+                            ConsentToTreatment = true,
+                            DateOfBirth = new DateTime(2012, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified),
+                            Email = "mia.test@example.invalid",
+                            EmergencyContactName = "Taylor Test",
+                            EmergencyContactPhone = "+1-555-0293",
+                            EmergencyContactRelationship = "Parent",
+                            FirstName = "Mia",
+                            Gender = 1,
+                            LastName = "Test",
+                            MedicalRecordNumber = "MRN-DEMO-0003",
+                            PhoneNumber = "+1-555-0203"
+                        });
+                });
+
+            modelBuilder.Entity("HospitalManagement.Data.DataModels.UserModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FailedLoginAttempts")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastLoginUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LockedUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("PasswordIterations")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PasswordSalt")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorId")
+                        .IsUnique()
+                        .HasFilter("[DoctorId] IS NOT NULL");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
+
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("HospitalManagement.Data.DataModels.AppointmentChange", b =>
+                {
+                    b.HasOne("HospitalManagement.Data.DataModels.AppointmentModel", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("HospitalManagement.Data.DataModels.AppointmentModel", b =>
@@ -145,7 +414,7 @@ namespace HospitalManagement.Data.Migrations
                     b.HasOne("HospitalManagement.Data.DataModels.PatientModel", "Patient")
                         .WithMany("Appointments")
                         .HasForeignKey("PatientId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Doctor");
@@ -157,9 +426,17 @@ namespace HospitalManagement.Data.Migrations
                 {
                     b.HasOne("HospitalManagement.Data.DataModels.DoctorModel", "Doctor")
                         .WithMany()
-                        .HasForeignKey("DoctorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("DoctorId");
+
+                    b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("HospitalManagement.Data.DataModels.UserModel", b =>
+                {
+                    b.HasOne("HospitalManagement.Data.DataModels.DoctorModel", "Doctor")
+                        .WithOne()
+                        .HasForeignKey("HospitalManagement.Data.DataModels.UserModel", "DoctorId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Doctor");
                 });

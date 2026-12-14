@@ -25,8 +25,8 @@ namespace HospitalManagement.Data.DataModels
         public AppointmentStatus Status { get; set; }  // Scheduled, Completed, Cancelled, etc.
 
         // Navigation properties (optional but helpful for relationships)
-        public virtual PatientModel Patient { get; set; }
-        public virtual DoctorModel Doctor { get; set; }
+        public virtual PatientModel? Patient { get; set; }
+        public virtual DoctorModel? Doctor { get; set; }
     }
 
     public enum AppointmentStatus
@@ -35,6 +35,34 @@ namespace HospitalManagement.Data.DataModels
         Active = 2,
         Completed = 3,
         Cancelled = 4,
-        Pending = 5
+        Pending = 5,
+        CheckedIn = 6,
+        InProgress = 7,
+        NoShow = 8,
+        WalkIn = 9
+    }
+
+    public static class AppointmentLifecycle
+    {
+        public static bool CanTransition(AppointmentStatus current, AppointmentStatus next) =>
+            (current, next) switch
+            {
+                (AppointmentStatus.Pending, AppointmentStatus.Scheduled) => true,
+                (AppointmentStatus.Scheduled, AppointmentStatus.CheckedIn) => true,
+                (AppointmentStatus.Scheduled, AppointmentStatus.WalkIn) => true,
+                (AppointmentStatus.Scheduled, AppointmentStatus.NoShow) => true,
+                (AppointmentStatus.Active, AppointmentStatus.InProgress) => true,
+                (AppointmentStatus.Active, AppointmentStatus.Completed) => true,
+                (AppointmentStatus.CheckedIn, AppointmentStatus.InProgress) => true,
+                (AppointmentStatus.WalkIn, AppointmentStatus.InProgress) => true,
+                (AppointmentStatus.InProgress, AppointmentStatus.Completed) => true,
+                (AppointmentStatus.Pending or AppointmentStatus.Scheduled or AppointmentStatus.Active or AppointmentStatus.CheckedIn or AppointmentStatus.WalkIn, AppointmentStatus.Cancelled) => true,
+                _ => false
+            };
+    }
+
+    public sealed class AppointmentConflictException : InvalidOperationException
+    {
+        public AppointmentConflictException(string message) : base(message) { }
     }
 }

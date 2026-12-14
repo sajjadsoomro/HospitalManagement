@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 525">
+<defs>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#88d2d5"/><stop offset="1" stop-color="#36869a"/></linearGradient>
+ <pattern id="grid" width="31" height="42" patternUnits="userSpaceOnUse"><path d="M0 0V42H31" fill="none" stroke="#dcf6ef" stroke-width="5"/></pattern>
+ <pattern id="rooms" width="47" height="54" patternUnits="userSpaceOnUse"><path fill="#f3faf3" d="M0 0H47V54H0z"/><path fill="url(#glass)" d="M6 4H41V36H6z"/><path stroke="#bce9e7" stroke-width="2" d="M22 4V36"/></pattern>
+ <g id="tree"><ellipse cy="-63" rx="28" ry="55" fill="currentColor"/><path stroke="#14565d" stroke-width="4" fill="none" d="M0 0V-87M0-51l15-19M0-33l-16-18"/></g>
+ <g id="cloud" fill="#fff" opacity=".8"><path d="M0 0q1-18 25-16a28 28 0 0 1 54 0Q105-19 109 0Z"/></g>
+</defs>
+<circle cx="625" cy="146" r="96" fill="#fff3c9"/>
+<use href="#cloud" x="85" y="146"/><use href="#cloud" x="661" y="123"/>
+<path d="M139 84q11-4 18 6q6-13 18-11m26-35q9-2 14 5q5-10 14-9M490 90q9-3 15 4q6-9 13-7" fill="none" stroke="#448a90" stroke-width="3"/>
+<path fill="#addfd8" d="M0 267h38v-71h54v63h34v-34h56v85h440v-63h77v47h22V185h52v65h27v210H0Z"/>
+<path fill="#80c8bd" d="M0 310Q70 255 170 359L620 359Q740 236 800 299V470H0Z"/>
+<path fill="#79bcb9" d="M0 410H800V525H0z"/>
+<g transform="translate(0 6)">
+<path fill="#579899" d="M129 242l86-40h447l49 35v178H129Z"/>
+<path fill="url(#rooms)" d="M125 242H695V418H125Z"/>
+<path fill="#fff" d="M115 230H705V245H115Z"/>
+<path fill="#397f8a" d="M270 133l72-38h178l55 36v282H270Z"/>
+<path fill="#c6e8df" d="M327 76l55-26h97l33 26v225H327Z"/>
+<path fill="#fff" d="M302 75H511V405H302Z"/>
+<path fill="url(#glass)" d="M318 154H495V405H318Z"/>
+<path fill="#ffffff" opacity=".18" d="M318 154h130L318 320Zm177 51v52L378 405h-40Z"/>
+<path fill="url(#grid)" d="M318 154H495V405H318Z"/>
+<path fill="#038b85" d="M396 87h21v18h18v21h-18v18h-21v-18h-18v-21h18Z"/>
+<path fill="#deeee6" d="M247 322H562V421H247Z"/>
+<path fill="#195768" d="M264 344H545V421H264Z"/>
+<path fill="#5cabb1" d="M350 351h109v70H350z"/>
+<path stroke="#c4ebe2" stroke-width="5" d="M404 351v70m-99-77v77m201-77v77"/>
+<path fill="#097874" d="M215 307H594V339H215Z"/>
+<path fill="#fff" d="M215 307H594V314H215Z"/>
+<text x="405" y="332" text-anchor="middle" fill="white" font-family="Segoe UI" font-weight="600" font-size="15" letter-spacing="5">HOSPITAL</text>
+</g>
+<path fill="#ddede1" d="M315 427H493L655 525H153Z"/>
+<path fill="#95c5be" d="M272 450H530l9 5H264Zm-53 34H585l11 6H209Z"/>
+<g color="#439e89"><use href="#tree" transform="translate(175 430) scale(1.3)"/><use href="#tree" transform="translate(707 443) scale(1.9)"/></g>
+<g color="#177c73"><use href="#tree" transform="translate(75 455) scale(2.1)"/><use href="#tree" transform="translate(640 449) scale(1.3)"/></g>
+<path fill="#0b605e" d="M0 381Q55 361 72 430Q156 379 189 455Q240 448 267 525H0Zm800-30Q734 364 738 437Q658 409 637 473Q591 459 566 525H800Z"/>
+<path fill="#174c52" d="M0 441Q70 419 92 485Q177 454 203 525H0Zm800-5Q750 420 710 492Q650 459 626 525H800Z"/>
+</svg>

@@ -8,32 +8,43 @@ namespace HospitalManagement.Data.DataModels
     {
         [Key]
         public int Id { get; set; }  // Primary key
+        [Required, StringLength(50, ErrorMessage = "First Name cannot exceed 50 characters.")]
+        public string FirstName { get; set; } = string.Empty;
+        [Required, StringLength(50, ErrorMessage = "Last Name cannot exceed 50 characters.")]
+        public string LastName { get; set; } = string.Empty;
         [Required]
-        [StringLength(50, ErrorMessage = "First Name cannot exceed 50 characters.")]
-        public string FirstName { get; set; }
-        [Required]
-        [StringLength(50, ErrorMessage = "Last Name cannot exceed 50 characters.")]
-        public string LastName { get; set; }
-        [Required]
-        [Range(typeof(DateTime), "1/1/1900", "12/31/2023", ErrorMessage = "Date of Birth must be within the valid range.")]
         public DateTime DateOfBirth { get; set; }
         [Required]
         public Gender Gender { get; set; }
         [Required]
-        public string PhoneNumber { get; set; }
-        public string? Email { get; set; } //can be optional
+        [StringLength(50)]
+        public string PhoneNumber { get; set; } = string.Empty;
+        [StringLength(254)]
+        public string? Email { get; set; }
+        [StringLength(500)]
         public string? Address { get; set; }
         public string? MedicalHistory { get; set; }
 
+        [Required, StringLength(30)]
+        public string MedicalRecordNumber { get; set; } = string.Empty;
+        [StringLength(100)]
+        public string? EmergencyContactName { get; set; }
+        [StringLength(50)]
+        public string? EmergencyContactRelationship { get; set; }
+        [StringLength(50)]
+        public string? EmergencyContactPhone { get; set; }
+        public bool ConsentToTreatment { get; set; }
+        public DateTime? ConsentCapturedUtc { get; set; }
+
         // Foreign key to DoctorModel
         [ForeignKey("DoctorModel")]
-        public int DoctorId { get; set; }
+        public int? DoctorId { get; set; }
 
         // Navigation property
-        public virtual DoctorModel Doctor { get; set; }
+        public virtual DoctorModel? Doctor { get; set; }
 
         // Collection of appointments (one-to-many)
-        public virtual ICollection<AppointmentModel> Appointments { get; set; }
+        public virtual ICollection<AppointmentModel> Appointments { get; set; } = new List<AppointmentModel>();
     }
 
     public enum Gender

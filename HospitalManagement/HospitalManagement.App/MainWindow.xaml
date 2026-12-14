@@ -8,7 +8,8 @@
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
         mc:Ignorable="d"
-        Title="MainWindow" MaxHeight="1200" MaxWidth="1000">
+        Title="Hospital Management Application"
+        WindowStartupLocation="CenterScreen" SizeToContent="Manual" WindowState="Maximized">
     <Window.Resources>
         <Style x:Key="CustomNavigationRailTabItem" TargetType="TabItem" BasedOn="{StaticResource MaterialDesignNavigationRailTabItem}">
             <Setter Property="Width" Value="100" />
@@ -28,6 +29,10 @@
                                   DockPanel.Dock="Top"
                                   Mode="PrimaryMid">
             <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SignedInUser}" VerticalAlignment="Center" Margin="8" />
+                    <Button Content="Logout" Command="{Binding LogoutCommand}" Style="{StaticResource MaterialDesignFlatLightButton}" />
+                </StackPanel>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
                     <Image Source="/AppIcon.png" Width="auto" Height="auto" Margin="3"></Image>
                     <TextBlock Text="Hospital Management Application" VerticalAlignment="Center" FontSize="36" FontWeight="DemiBold"></TextBlock>

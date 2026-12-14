@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Configuration;
 using System.Windows;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +17,7 @@ namespace HospitalManagement.App
     /// </summary>
     public partial class App : Application
     {
-        public static IHost Host;
+        public static IHost Host = null!;
 
         // The application's entry point
         protected override void OnStartup(StartupEventArgs e)
@@ -27,9 +27,23 @@ namespace HospitalManagement.App
             // Create and build the host
             Host = CreateHostBuilder(e.Args).Build();
 
-            // Get and show the main window with dependencies injected
-            var mainWindow = Host.Services.GetService(typeof(MainWindow)) as MainWindow;
-            mainWindow.Show();
+            // Apply the checked-in schema before any login or clinician operation. This keeps
+            // existing databases intact while making new installations and pending migrations usable.
+            try
+            {
+                using var scope = Host.Services.CreateScope();
+                scope.ServiceProvider.GetRequiredService<HospitalDbContext>().Database.Migrate();
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("The hospital database could not be opened or upgraded. Verify that SQL Server Express is running and that the HospitalDBContext connection is available.",
+                    "Database connection", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown();
+                return;
+            }
+
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            ShowLogin();
         }
 
         // Override OnExit to stop the host when the application exits
@@ -44,15 +58,26 @@ namespace HospitalManagement.App
             Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder(args)
                 .ConfigureServices((context, services) =>
                 {
-                    var connectionString = ConfigurationManager.ConnectionStrings["HospitalDBContext"].ConnectionString;
+                    var connectionString = ConfigurationManager.ConnectionStrings["HospitalDBContext"]?.ConnectionString
+                        ?? throw new ConfigurationErrorsException("The HospitalDBContext connection string is missing.");
                     // Add the DbContext and configure it with a connection string
                     services.AddDbContext<HospitalDbContext>(options =>
                         options.UseSqlServer(connectionString), ServiceLifetime.Transient);
 
                     // Register the DataManagers (services) to the DI container
-                    services.AddScoped<IPatientDataManager, PatientDataManager>();
-                    services.AddScoped<IDoctorDataManager, DoctorDataManager>();
-                    services.AddScoped<IAppointmentDataManager, AppointmentDataManager>();
+                    services.AddTransient<PatientDataManager>();
+                    services.AddTransient<DoctorDataManager>();
+                    services.AddTransient<Func<HospitalManagement.Data.DataModels.UserModel?>>(sp =>
+                        () => sp.GetRequiredService<Security.ISessionService>().CurrentUser);
+                    services.AddTransient<AppointmentDataManager>();
+                    services.AddTransient<IPatientDataManager, Security.AuthorizedPatientDataManager>();
+                    services.AddTransient<IDoctorDataManager, Security.AuthorizedDoctorDataManager>();
+                    services.AddTransient<IAppointmentDataManager, Security.AuthorizedAppointmentDataManager>();
+                    services.AddTransient<IUserDataManager, UserDataManager>();
+                    services.AddSingleton<Security.IPasswordHasher, Security.PasswordHasher>();
+                    services.AddSingleton<Security.ISessionService, Security.SessionService>();
+                    services.AddSingleton<Security.IAuthorizationService, Security.AuthorizationService>();
+                    services.AddTransient<Security.IUserAccountService, Security.UserAccountService>();
 
                     RegisterViews(services);
 
@@ -64,23 +89,46 @@ namespace HospitalManagement.App
         private static void RegisterViews(IServiceCollection services)
         {
             // Register Windows
-            services.AddSingleton<MainWindow>();
-            services.AddSingleton<CreateAppointmentWindow>();
+            services.AddTransient<MainWindow>();
+            services.AddTransient<CreateAppointmentWindow>();
             services.AddSingleton<DashboardView>();
             services.AddSingleton<PatientsView>();
-            services.AddSingleton<DoctorsView>();
+                    services.AddSingleton<DoctorsView>();
+                    services.AddSingleton<AppointmentsView>();
             services.AddSingleton<PatientInfoWindow>();
+            services.AddTransient<LoginWindow>();
+            services.AddTransient<AccountsView>();
+            services.AddTransient<DoctorEditorWindow>();
         }
 
         private static void RegisterViewModels(IServiceCollection services)
         {
             // Register ViewModel
-            services.AddSingleton<MainWindowViewModel>();
-            services.AddSingleton<CreateAppointmentViewModel>();
-            services.AddSingleton<DashboardViewModel>();
+            services.AddTransient<MainWindowViewModel>();
+            services.AddTransient<CreateAppointmentViewModel>();
+            services.AddTransient<DashboardViewModel>();
             services.AddSingleton<PatientsViewModel>();
-            services.AddSingleton<DoctorsViewModel>();
-            services.AddSingleton<PatientInfoViewModel>();
+                    services.AddSingleton<DoctorsViewModel>();
+                    services.AddTransient<AppointmentsViewModel>();
+            services.AddTransient<PatientInfoViewModel>();
+            services.AddTransient<LoginViewModel>();
+            services.AddTransient<AccountsViewModel>();
+            services.AddTransient<DoctorEditorViewModel>();
+        }
+
+        private void ShowLogin()
+        {
+            var loginWindow = Host.Services.GetRequiredService<LoginWindow>();
+            if (loginWindow.ShowDialog() != true)
+            {
+                Shutdown();
+                return;
+            }
+
+            var mainWindow = Host.Services.GetRequiredService<MainWindow>();
+            MainWindow = mainWindow;
+            ShutdownMode = ShutdownMode.OnLastWindowClose;
+            mainWindow.Show();
         }
     }
 }

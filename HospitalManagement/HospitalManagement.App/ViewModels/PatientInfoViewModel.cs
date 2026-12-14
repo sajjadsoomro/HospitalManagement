@@ -1,189 +1,173 @@
-﻿using System;
 using System.Collections.ObjectModel;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
+using System.Net.Mail;
 using System.Windows.Input;
 using HospitalManagement.App.Commands;
-using HospitalManagement.App.ViewModels;
+using HospitalManagement.App.Security;
 using HospitalManagement.Data.DataManagers;
 using HospitalManagement.Data.DataModels;
 
-public class PatientInfoViewModel : BaseViewModel
+namespace HospitalManagement.App.ViewModels;
+
+public sealed class PatientInfoViewModel : BaseViewModel
 {
     private readonly IDoctorDataManager _doctorDataManager;
     private readonly IPatientDataManager _patientDataManager;
     private readonly PatientsViewModel _patientsViewModel;
-    private ObservableCollection<DoctorModel> _doctors;
-    private PatientModel _editablePatient;
+    private readonly IAuthorizationService _authorization;
+    private PatientModel _editablePatient = new();
     private PatientModel? _originalPatient;
+    private PatientModel? _selectedDuplicate;
+    private string _statusMessage = string.Empty;
+    private bool _allowDuplicateSave;
+    private readonly IAppointmentDataManager? _visits;
+    public ObservableCollection<AppointmentModel> Visits { get; } = new();
 
-    public ICommand SaveCommand { get; }
-    public ICommand CancelCommand { get; }
-
-    // Define an action to close the window
-    public Action CloseWindow { get; set; }
-
-    public ObservableCollection<DoctorModel> Doctors
+    public PatientInfoViewModel(IDoctorDataManager doctorDataManager, IPatientDataManager patientDataManager,
+        PatientsViewModel patientsViewModel, IAuthorizationService authorization, IAppointmentDataManager? visits = null)
     {
-        get => _doctors;
-        set
-        {
-            _doctors = value;
-            OnPropertyChanged(nameof(Doctors));
-        }
-    }
-
-    public PatientModel EditablePatient
-    {
-        get => _editablePatient;
-        set
-        {
-            _editablePatient = value;
-            OnPropertyChanged(nameof(EditablePatient));
-        }
-    }
-
-    public PatientModel? OriginalPatient
-    {
-        get => _originalPatient;
-        set
-        {
-            _originalPatient = value;
-            OnPropertyChanged(nameof(OriginalPatient));
-        }
-    } // Bind to the form fields
-
-
-    public PatientInfoViewModel(IDoctorDataManager doctorDataManager, 
-        IPatientDataManager patientDataManager, PatientsViewModel patientsViewModel)
-    {
+        _visits = visits;
         _doctorDataManager = doctorDataManager;
         _patientDataManager = patientDataManager;
         _patientsViewModel = patientsViewModel;
-
-        SaveCommand = new RelayCommand(SavePatientExecute, SavePatientCanExecute);
-        CancelCommand = new RelayCommand(Cancel);
+        _authorization = authorization;
+        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
+        ProceedWithDuplicateCommand = new AsyncRelayCommand(ProceedWithDuplicateAsync);
+        MergeIntoSelectedCommand = new AsyncRelayCommand(MergeIntoSelectedAsync, () => SelectedDuplicate is not null);
+        CancelCommand = new RelayCommand(_ => CloseWindow?.Invoke());
     }
 
-    
+    public ObservableCollection<DoctorModel> Doctors { get; } = new();
+    public ObservableCollection<PatientModel> PotentialDuplicates { get; } = new();
+    public PatientModel EditablePatient { get => _editablePatient; private set { _editablePatient = value; OnPropertyChanged(); OnPropertyChanged(nameof(CanSave)); } }
+    public PatientModel? OriginalPatient { get => _originalPatient; private set { _originalPatient = value; OnPropertyChanged(); } }
+    public PatientModel? SelectedDuplicate { get => _selectedDuplicate; set { _selectedDuplicate = value; OnPropertyChanged(); CommandManager.InvalidateRequerySuggested(); } }
+    public string StatusMessage { get => _statusMessage; private set { _statusMessage = value; OnPropertyChanged(); } }
+    public bool IsDuplicateReviewVisible => PotentialDuplicates.Count > 0;
+    public bool CanSave => _authorization.HasPermission(AppPermission.ManagePatients) &&
+        !string.IsNullOrWhiteSpace(EditablePatient.FirstName) && !string.IsNullOrWhiteSpace(EditablePatient.LastName) &&
+        !string.IsNullOrWhiteSpace(EditablePatient.PhoneNumber) && EditablePatient.DateOfBirth.Date <= DateTime.Today &&
+        EditablePatient.DateOfBirth.Date >= DateTime.Today.AddYears(-125) && EditablePatient.ConsentToTreatment;
+    public Action? CloseWindow { get; set; }
+    public ICommand SaveCommand { get; }
+    public ICommand ProceedWithDuplicateCommand { get; }
+    public ICommand MergeIntoSelectedCommand { get; }
+    public ICommand CancelCommand { get; }
 
-    // Initialize method to set the OriginalPatient
-    public async void Initialize(PatientModel? patient)
+    public async Task InitializeAsync(PatientModel? patient)
     {
-        await LoadDoctors();
-
-        if (patient == null)
-        {
-            EditablePatient = new PatientModel() {DateOfBirth = DateTime.Today};
-            return;
-        }
-
+        Visits.Clear();
+        await LoadDoctorsAsync();
         OriginalPatient = patient;
-        // Create a copy of the patient to edit
-        EditablePatient = new PatientModel
+        EditablePatient = patient is null ? new PatientModel { DateOfBirth = DateTime.Today, MedicalRecordNumber = MedicalRecordNumberGenerator.Create() } : Copy(patient);
+        PotentialDuplicates.Clear();
+        SelectedDuplicate = null;
+        _allowDuplicateSave = false;
+        StatusMessage = string.Empty;
+        OnPropertyChanged(nameof(IsDuplicateReviewVisible));
+        OnPropertyChanged(nameof(CanSave));
+        if (patient != null && _visits != null && _authorization.HasPermission(AppPermission.ReadAppointments))
         {
-            Id = patient.Id,
-            FirstName = patient.FirstName,
-            LastName = patient.LastName,
-            DateOfBirth = patient.DateOfBirth,
-            Gender = patient.Gender,
-            PhoneNumber = patient.PhoneNumber,
-            Email = patient.Email,
-            Address = patient.Address,
-            MedicalHistory = patient.MedicalHistory,
-            DoctorId = patient.DoctorId,
-            Doctor = Doctors.FirstOrDefault(doc => doc.Id == patient.DoctorId)
-        };
-    }
-
-    private bool SavePatientCanExecute(object arg)
-    {
-        return !(EditablePatient == null || string.IsNullOrWhiteSpace(EditablePatient.FirstName) ||
-                 string.IsNullOrWhiteSpace(EditablePatient.LastName) ||
-                 EditablePatient.DateOfBirth.Year is > 2020 or < 1920 || 
-                 string.IsNullOrWhiteSpace(EditablePatient.PhoneNumber));
-    }
-
-    private void SavePatientExecute(object obj)
-    {
-        // Save logic here
-        // Validate input data
-        if (string.IsNullOrWhiteSpace(EditablePatient.FirstName) ||
-            EditablePatient.DateOfBirth.Year > 2020 ||
-            string.IsNullOrWhiteSpace(EditablePatient.PhoneNumber))
-        {
-            Console.WriteLine("Invalid input data!");
-            return;
+            try
+            {
+                var history = await _visits.GetPatientVisitsAsync(patient.Id);
+                if (OriginalPatient == patient)
+                    foreach (var visit in history) Visits.Add(visit);
+            }
+            catch { StatusMessage = "Appointment history could not be loaded."; }
         }
-
-        if(OriginalPatient is null)
-            AddNewPatientInfo();
-        else
-            UpdatePatientInfo();
-
-
-        // If the patient is saved successfully, close the window
-        CloseWindow?.Invoke();  // Calls the window's close method
-
     }
 
-    private void Cancel(object obj)
-    {
-        // If the patient is saved successfully, close the window
-        CloseWindow?.Invoke();  // Calls the window's close method
-    }
+    public async void Initialize(PatientModel? patient) => await InitializeAsync(patient);
 
-    // Method to load doctors from the database
-    private async Task LoadDoctors()
+    private async Task SaveAsync()
     {
         try
         {
-            Doctors = new ObservableCollection<DoctorModel>(await _doctorDataManager.GetAllDoctorsAsync());
+            if (!Validate()) return;
+            if (!_allowDuplicateSave)
+            {
+                var duplicates = await _patientDataManager.FindPotentialDuplicatesAsync(EditablePatient);
+                PotentialDuplicates.Clear();
+                foreach (var duplicate in duplicates) PotentialDuplicates.Add(duplicate);
+                OnPropertyChanged(nameof(IsDuplicateReviewVisible));
+                if (PotentialDuplicates.Count > 0) { StatusMessage = "Potential duplicate records found. Review them before saving."; return; }
+            }
+            await PersistAsync(EditablePatient);
         }
-        catch (Exception ex)
+        catch
         {
-            Console.WriteLine($"Error loading doctors: {ex.Message}");
+            StatusMessage = "The patient could not be saved. Check the database connection and try again.";
         }
     }
 
-    private async void UpdatePatientInfo()
+    private async Task ProceedWithDuplicateAsync() { _allowDuplicateSave = true; await SaveAsync(); }
+
+    private async Task MergeIntoSelectedAsync()
     {
-        // Update the original patient's properties
-        OriginalPatient.FirstName = EditablePatient.FirstName;
-        OriginalPatient.LastName = EditablePatient.LastName;
-        OriginalPatient.DateOfBirth = EditablePatient.DateOfBirth;
-        OriginalPatient.Gender = EditablePatient.Gender;
-        OriginalPatient.PhoneNumber = EditablePatient.PhoneNumber;
-        OriginalPatient.Email = EditablePatient.Email;
-        OriginalPatient.Address = EditablePatient.Address;
-        OriginalPatient.MedicalHistory = EditablePatient.MedicalHistory;
-        OriginalPatient.DoctorId = EditablePatient.Doctor.Id;
-
-        OnPropertyChanged(nameof(OriginalPatient));
-
-
-        // Save the patient using the DataManager
         try
         {
-            await _patientDataManager.UpdatePatientAsync(OriginalPatient);
-            Console.WriteLine("Patient saved successfully!");
-            _patientsViewModel.Refresh();
-
+            if (SelectedDuplicate is null || !Validate()) return;
+            var target = await _patientDataManager.GetPatientByIdAsync(SelectedDuplicate.Id);
+            if (target is null) { StatusMessage = "The selected duplicate no longer exists."; return; }
+            target.FirstName = EditablePatient.FirstName.Trim(); target.LastName = EditablePatient.LastName.Trim();
+            target.DateOfBirth = EditablePatient.DateOfBirth; target.Gender = EditablePatient.Gender;
+            target.PhoneNumber = EditablePatient.PhoneNumber.Trim(); target.Email = EditablePatient.Email?.Trim();
+            target.Address = EditablePatient.Address?.Trim(); target.EmergencyContactName = EditablePatient.EmergencyContactName?.Trim();
+            target.EmergencyContactRelationship = EditablePatient.EmergencyContactRelationship?.Trim();
+            target.EmergencyContactPhone = EditablePatient.EmergencyContactPhone?.Trim();
+            target.ConsentToTreatment = true; target.ConsentCapturedUtc ??= DateTime.UtcNow;
+            await _patientDataManager.UpdatePatientAsync(target);
+            await _patientsViewModel.RefreshAsync(); StatusMessage = "Patient details merged into the selected existing record."; CloseWindow?.Invoke();
         }
-        catch (Exception ex)
+        catch
         {
-            // Handle any errors
-            throw;
+            StatusMessage = "The patient record could not be merged. Check the database connection and try again.";
         }
     }
 
-    private async void AddNewPatientInfo()
+    private async Task PersistAsync(PatientModel patient)
     {
-        EditablePatient.DoctorId = EditablePatient.Doctor.Id;
-        EditablePatient.Doctor = null; // Avoid tracking the Doctor entity
-        await _patientDataManager.AddPatientAsync(EditablePatient);
-        Console.WriteLine("Patient saved successfully!");
-        _patientsViewModel.Refresh();
+        patient.FirstName = patient.FirstName.Trim(); patient.LastName = patient.LastName.Trim(); patient.PhoneNumber = patient.PhoneNumber.Trim();
+        patient.Email = patient.Email?.Trim(); patient.Address = patient.Address?.Trim(); patient.EmergencyContactName = patient.EmergencyContactName?.Trim();
+        patient.EmergencyContactRelationship = patient.EmergencyContactRelationship?.Trim(); patient.EmergencyContactPhone = patient.EmergencyContactPhone?.Trim();
+        patient.ConsentCapturedUtc ??= DateTime.UtcNow;
+        // Doctor records are loaded by a separate data manager/context. Persist only the
+        // foreign-key value so EF does not try to update a detached Doctor entity.
+        patient.DoctorId = patient.Doctor?.Id;
+        patient.Doctor = null;
+        if (OriginalPatient is null) await _patientDataManager.AddPatientAsync(patient); else await _patientDataManager.UpdatePatientAsync(patient);
+        await _patientsViewModel.RefreshAsync(); CloseWindow?.Invoke();
     }
+
+    private bool Validate()
+    {
+        if (!CanSave) { StatusMessage = "Name, date of birth, phone, and treatment consent are required."; return false; }
+        if (!string.IsNullOrWhiteSpace(EditablePatient.Email))
+        {
+            try { _ = new MailAddress(EditablePatient.Email); }
+            catch (FormatException) { StatusMessage = "Enter a valid email address or leave email blank."; return false; }
+        }
+        return true;
+    }
+
+    private async Task LoadDoctorsAsync()
+    {
+        Doctors.Clear();
+        foreach (var doctor in await _doctorDataManager.GetAllDoctorsAsync()) if (doctor.IsActive) Doctors.Add(doctor);
+    }
+
+    private static PatientModel Copy(PatientModel patient) => new()
+    {
+        Id = patient.Id, FirstName = patient.FirstName, LastName = patient.LastName, DateOfBirth = patient.DateOfBirth,
+        Gender = patient.Gender, PhoneNumber = patient.PhoneNumber, Email = patient.Email, Address = patient.Address,
+        MedicalHistory = patient.MedicalHistory, MedicalRecordNumber = patient.MedicalRecordNumber,
+        EmergencyContactName = patient.EmergencyContactName, EmergencyContactRelationship = patient.EmergencyContactRelationship,
+        EmergencyContactPhone = patient.EmergencyContactPhone, ConsentToTreatment = patient.ConsentToTreatment,
+        ConsentCapturedUtc = patient.ConsentCapturedUtc, DoctorId = patient.DoctorId, Doctor = patient.Doctor
+    };
+}
+
+public static class MedicalRecordNumberGenerator
+{
+    public static string Create() => $"MRN-{DateTime.UtcNow:yyyy}-{Guid.NewGuid():N}"[..30].ToUpperInvariant();
 }

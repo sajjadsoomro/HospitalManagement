@@ -28,6 +28,20 @@ namespace HospitalManagement.Data.DataManagers
                 .FirstOrDefaultAsync(p => p.Id == id);
         }
 
+        public async Task<IEnumerable<PatientModel>> FindPotentialDuplicatesAsync(PatientModel patient)
+        {
+            var firstName = patient.FirstName.Trim();
+            var lastName = patient.LastName.Trim();
+            var phone = patient.PhoneNumber.Trim();
+            return await _context.Patients
+                .Include(p => p.Doctor)
+                .Where(p => p.Id != patient.Id &&
+                    ((p.FirstName == firstName && p.LastName == lastName && p.DateOfBirth.Date == patient.DateOfBirth.Date) ||
+                     (!string.IsNullOrWhiteSpace(phone) && p.PhoneNumber == phone)))
+                .OrderBy(p => p.LastName).ThenBy(p => p.FirstName)
+                .ToListAsync();
+        }
+
         // Add a new patient
         public async Task AddPatientAsync(PatientModel patient)
         {
@@ -38,7 +52,26 @@ namespace HospitalManagement.Data.DataManagers
         // Update an existing patient
         public async Task UpdatePatientAsync(PatientModel patient)
         {
-            _context.Patients.Update(patient);
+            // Update the tracked row rather than attaching a detached graph. The patient
+            // editor loads doctors through another context, and attaching that graph can
+            // make EF track two PatientModel instances with the same key.
+            var tracked = await _context.Patients.FindAsync(patient.Id)
+                ?? throw new InvalidOperationException("The patient no longer exists.");
+            tracked.FirstName = patient.FirstName;
+            tracked.LastName = patient.LastName;
+            tracked.DateOfBirth = patient.DateOfBirth;
+            tracked.Gender = patient.Gender;
+            tracked.PhoneNumber = patient.PhoneNumber;
+            tracked.Email = patient.Email;
+            tracked.Address = patient.Address;
+            tracked.MedicalHistory = patient.MedicalHistory;
+            tracked.MedicalRecordNumber = patient.MedicalRecordNumber;
+            tracked.EmergencyContactName = patient.EmergencyContactName;
+            tracked.EmergencyContactRelationship = patient.EmergencyContactRelationship;
+            tracked.EmergencyContactPhone = patient.EmergencyContactPhone;
+            tracked.ConsentToTreatment = patient.ConsentToTreatment;
+            tracked.ConsentCapturedUtc = patient.ConsentCapturedUtc;
+            tracked.DoctorId = patient.DoctorId;
             await _context.SaveChangesAsync();
         }
 

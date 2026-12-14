@@ -1,0 +1,44 @@
+<UserControl x:Class="HospitalManagement.App.Views.AccountsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:behaviors="clr-namespace:HospitalManagement.App.Behaviors" xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes">
+ <Grid Margin="20">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <Border Padding="16" Margin="0,0,0,16" BorderBrush="#DDD" BorderThickness="1" CornerRadius="4">
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" materialDesign:HintAssist.Hint="Username" Margin="6"/>
+    <PasswordBox Grid.Column="1" behaviors:PasswordBoxAssistant.BindPassword="True" behaviors:PasswordBoxAssistant.BoundPassword="{Binding Password, Mode=TwoWay}" materialDesign:HintAssist.Hint="{Binding PasswordHint}" Margin="6"/>
+    <ComboBox Grid.Column="2" ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole}" materialDesign:HintAssist.Hint="Role" Margin="6"/>
+    <ComboBox Grid.Column="3" ItemsSource="{Binding Doctors}" SelectedItem="{Binding SelectedDoctor}" DisplayMemberPath="DoctorName" materialDesign:HintAssist.Hint="Linked doctor" Margin="6">
+     <ComboBox.Style>
+      <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+       <Setter Property="Visibility" Value="Collapsed"/>
+       <Style.Triggers><DataTrigger Binding="{Binding IsDoctorRole}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+      </Style>
+     </ComboBox.Style>
+    </ComboBox>
+    <StackPanel Grid.Column="4" Orientation="Horizontal">
+     <Button Content="{Binding SubmitLabel}" Command="{Binding SaveCommand}" Margin="8,4" Padding="14,6"/>
+     <Button Content="Cancel edit" Command="{Binding CancelEditCommand}" Margin="2,4" Padding="10,6">
+      <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsEditing}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Button.Style>
+     </Button>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <TextBlock Text="{Binding StatusMessage}" Foreground="#8A1C1C" Margin="4,0,4,8"/>
+   <DataGrid Grid.Row="1" ItemsSource="{Binding Accounts}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="Username" Binding="{Binding Username}"/><DataGridTextColumn Header="Role" Binding="{Binding Role}"/>
+     <DataGridTextColumn Header="Doctor" Binding="{Binding Doctor.DoctorName}"/><DataGridCheckBoxColumn Header="Active" Binding="{Binding IsActive}"/>
+     <DataGridTextColumn Header="Locked until" Binding="{Binding LockedUntilUtc}"/>
+     <DataGridTemplateColumn Header="Actions"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal">
+      <Button Content="Edit" Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Margin="2"/>
+      <Button Content="Activate/Deactivate" Command="{Binding DataContext.ToggleActiveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Margin="2"/>
+      <Button Content="Unlock" Command="{Binding DataContext.UnlockCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Margin="2"/>
+     </StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+    </DataGrid.Columns>
+   </DataGrid>
+  </Grid>
+ </Grid>
+</UserControl>

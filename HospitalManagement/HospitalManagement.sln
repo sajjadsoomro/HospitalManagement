@@ -7,6 +7,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HospitalManagement.App", "H
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HospitalManagement.Data", "HospitalManagement.Data\HospitalManagement.Data.csproj", "{FE03F554-4797-4BA2-933C-EDC48507619A}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HospitalManagement.Tests", "HospitalManagement.Tests\HospitalManagement.Tests.csproj", "{26280DF8-D02B-44AA-A84E-8E832A72166B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HospitalManagement.Web", "HospitalManagement.Web\HospitalManagement.Web.csproj", "{D61AC055-EBD1-4F0D-BA30-CB3D7B19A429}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -21,6 +25,14 @@ Global
 		{FE03F554-4797-4BA2-933C-EDC48507619A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{FE03F554-4797-4BA2-933C-EDC48507619A}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{FE03F554-4797-4BA2-933C-EDC48507619A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{26280DF8-D02B-44AA-A84E-8E832A72166B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{26280DF8-D02B-44AA-A84E-8E832A72166B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{26280DF8-D02B-44AA-A84E-8E832A72166B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{26280DF8-D02B-44AA-A84E-8E832A72166B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D61AC055-EBD1-4F0D-BA30-CB3D7B19A429}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D61AC055-EBD1-4F0D-BA30-CB3D7B19A429}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D61AC055-EBD1-4F0D-BA30-CB3D7B19A429}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D61AC055-EBD1-4F0D-BA30-CB3D7B19A429}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
