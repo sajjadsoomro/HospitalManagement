@@ -2,7 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hospital Management · Staff portal</title>
-<link rel="stylesheet" href="/site.css"><script defer src="/app.js"></script>
+<link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/clinic.css">
+<script defer src="/clinic.js"></script><script defer src="/app.js"></script>
 </head><body>
 <main id="login">
 <section class="scene">
@@ -22,4 +23,27 @@
 </main>
 <div id="workspace" hidden></div>
 <dialog><form id="editor" method="post"></form></dialog>
+<dialog id="confirmation" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
+<form method="dialog">
+<h2 id="confirm-title"></h2>
+<p id="confirm-detail"></p>
+<footer><button value="back" autofocus>Go back</button><button class="primary" value="accept"></button></footer>
+</form>
+</dialog>
+<dialog id="booking-result" aria-labelledby="booking-title" aria-describedby="booking-token booking-details">
+<form method="dialog">
+<h2 id="booking-title">Appointment confirmed</h2>
+<p id="booking-token"></p>
+<p id="booking-details"></p>
+<footer><button type="button" id="print-token" hidden>Print token</button><button class="primary" autofocus>Done</button></footer>
+</form>
+</dialog>
+<section id="token-slip">
+ <b>Hospital Management</b>
+ <p>Queue token</p>
+ <strong></strong>
+ <div></div>
+ <p>Please wait for your number to be called.</p>
+</section>
+<div id="feedback" role="status" aria-atomic="true"></div>
 </body></html>

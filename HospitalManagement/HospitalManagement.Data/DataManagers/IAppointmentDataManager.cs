@@ -5,11 +5,19 @@ namespace HospitalManagement.Data.DataManagers
     public interface IAppointmentDataManager
     {
         Task<List<AppointmentModel?>> GetAllAppointmentsAsync();
+        async Task<List<AppointmentModel>> GetTodayAsync() =>
+            (await GetAllAppointmentsAsync()).OfType<AppointmentModel>().Where(a => a.AppointmentDateTime.Date == DateTime.Today).ToList();
         Task<AppointmentModel?> GetAppointmentByIdAsync(int id);
         Task AddAppointmentAsync(AppointmentModel? appointment);
         Task UpdateAppointmentAsync(AppointmentModel? appointment);
         Task DeleteAppointmentAsync(int id);
         int GetActiveAppointmentsCount();
+        async Task<List<DateTime>> BookedTimesAsync(int doctorId, DateTime day, int? excludeId)
+        {
+            return (await GetAllAppointmentsAsync()).OfType<AppointmentModel>()
+                .Where(a => a.DoctorId == doctorId && a.Id != excludeId && a.AppointmentDateTime.Date == day.Date && !a.Status.IsFinal())
+                .Select(a => a.AppointmentDateTime).ToList();
+        }
         Task<List<AppointmentModel>> GetPatientVisitsAsync(int patientId) => throw new NotSupportedException();
         Task<List<AppointmentChange>> GetChangesAsync(int id) => throw new NotSupportedException();
         Task RecordOutcomeAsync(int id, AppointmentStatus expected, AppointmentStatus outcome, string note) =>

@@ -21,8 +21,14 @@ public partial class AppointmentsView : UserControl
             clock.Start();
         }
         clock.Tick += (_, _) => { _viewModel.RefreshCommand.Execute(null); ScheduleMidnight(); };
-        Loaded += (_, _) => ScheduleMidnight();
-        Unloaded += (_, _) => clock.Stop();
+        var missed = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        missed.Tick += async (_, _) =>
+        {
+            if (IsVisible && System.Windows.Window.GetWindow(this)?.IsEnabled == true)
+                await _viewModel.RefreshMissedAsync();
+        };
+        Loaded += (_, _) => { ScheduleMidnight(); missed.Start(); };
+        Unloaded += (_, _) => { clock.Stop(); missed.Stop(); };
     }
 
     private async void HandleEditorRequested(object? sender, AppointmentEditorRequestedEventArgs e)

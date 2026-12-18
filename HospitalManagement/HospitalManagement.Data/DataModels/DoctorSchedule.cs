@@ -40,6 +40,22 @@ public static class DoctorScheduleFormatter
         return result;
     }
 
+    public static IEnumerable<DateTime> SuggestedTimes(DoctorModel doctor, DateTime day, DateTime now, IEnumerable<DateTime> booked)
+    {
+        if (!doctor.IsActive || !doctor.IsAvailable) return [];
+        var taken = booked.ToHashSet();
+        var times = new SortedSet<DateTime>();
+        foreach (var shift in Parse(doctor.Schedule).Where(s => s.Day == day.DayOfWeek))
+        {
+            for (var time = shift.Start; time < shift.End; time += TimeSpan.FromMinutes(30))
+            {
+                var start = day.Date + time;
+                if (start >= now && !taken.Contains(start)) times.Add(start);
+            }
+        }
+        return times;
+    }
+
     private static DayOfWeek? ParseDay(string value) =>
         Array.FindIndex(DayLabels, label => label.Equals(value, StringComparison.OrdinalIgnoreCase)) is var index && index >= 0
             ? (DayOfWeek)index : null;

@@ -56,6 +56,7 @@
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
                   SelectionMode="Single" SelectionUnit="FullRow" GridLinesVisibility="Horizontal">
             <DataGrid.Columns>
+                <DataGridTextColumn Header="Queue" Binding="{Binding QueueLabel,Mode=OneWay}" Width="Auto"/>
                 <DataGridTextColumn Header="Date / time" Binding="{Binding AppointmentDateTime, StringFormat='{}{0:g}'}" Width="1.2*" />
                 <DataGridTextColumn Header="Patient" Width="1.4*">
                     <DataGridTextColumn.Binding><MultiBinding StringFormat="{}{0} {1}"><Binding Path="Patient.FirstName"/><Binding Path="Patient.LastName"/></MultiBinding></DataGridTextColumn.Binding>

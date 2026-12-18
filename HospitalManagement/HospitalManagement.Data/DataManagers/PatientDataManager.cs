@@ -1,4 +1,4 @@
-﻿using HospitalManagement.Data.DataModels;
+using HospitalManagement.Data.DataModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalManagement.Data.DataManagers
@@ -10,6 +10,24 @@ namespace HospitalManagement.Data.DataManagers
         public PatientDataManager(HospitalDbContext context)
         {
             _context = context;
+        }
+
+        public Task<int> CountAsync() => _context.Patients.CountAsync();
+
+        public async Task<PatientPage> SearchAsync(string term, DateTime? birthDate, int page, int size, CancellationToken token = default)
+        {
+            var query = PatientSearch.Filter(_context.Patients.AsNoTracking(), term, birthDate);
+            var total = await query.CountAsync(token);
+            var items = await query.OrderBy(p => p.LastName).ThenBy(p => p.FirstName).ThenBy(p => p.Id)
+                .Skip((page - 1) * size).Take(size)
+                .Select(p => new PatientModel
+                {
+                    Id = p.Id, MedicalRecordNumber = p.MedicalRecordNumber,
+                    FirstName = p.FirstName, LastName = p.LastName, DateOfBirth = p.DateOfBirth,
+                    PhoneNumber = p.PhoneNumber, DoctorId = p.DoctorId, ConsentToTreatment = p.ConsentToTreatment,
+                    Doctor = p.Doctor == null ? null : new DoctorModel { Id = p.Doctor.Id, DoctorName = p.Doctor.DoctorName }
+                }).ToListAsync(token);
+            return new PatientPage(items, total);
         }
 
         // Get all patients with related doctor information

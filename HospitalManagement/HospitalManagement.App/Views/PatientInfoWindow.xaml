@@ -4,9 +4,12 @@
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:System="clr-namespace:System;assembly=System.Runtime"
         xmlns:DataModels="clr-namespace:HospitalManagement.Data.DataModels;assembly=HospitalManagement.Data"
-        Title="Patient Registration" Width="700" SizeToContent="Height"
+        Title="Patient Registration" Width="880" SizeToContent="Height"
+        MaxWidth="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Width}"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show"/>
         <ObjectDataProvider x:Key="dataFromEnum" MethodName="GetValues" ObjectType="{x:Type System:Enum}">
             <ObjectDataProvider.MethodParameters>
                 <x:Type TypeName="DataModels:Gender" />
@@ -14,10 +17,18 @@
         </ObjectDataProvider>
     </Window.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}">
-    <Grid Margin="24">
+    <DockPanel Margin="20,12">
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#8A1C1C" TextWrapping="Wrap" Margin="4,4" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Command="{Binding CancelCommand}" Margin="4" Padding="16,7" Style="{StaticResource MaterialDesignOutlinedButton}" />
+                <Button Content="Save &amp; Book" Command="{Binding SaveAndBookCommand}" Visibility="{Binding CanBook, Converter={StaticResource Show}}" Margin="4" Padding="16,7"/>
+                <Button Content="{Binding SaveLabel}" Command="{Binding SaveCommand}" Margin="4" Padding="16,7" Style="{StaticResource MaterialDesignRaisedButton}" />
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -106,6 +117,15 @@
 
         <StackPanel Grid.Row="5">
             <Expander Header="Appointment history" Margin="4">
+                <Expander.Style>
+                    <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding OriginalPatient}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Expander.Style>
                 <DataGrid ItemsSource="{Binding Visits}" AutoGenerateColumns="False" IsReadOnly="True" Height="140" CanUserAddRows="False">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Date" Binding="{Binding AppointmentDateTime,StringFormat=g}" Width="*"/>
@@ -115,12 +135,8 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </Expander>
-            <TextBlock Text="{Binding StatusMessage}" Foreground="#8A1C1C" TextWrapping="Wrap" Margin="4,8" />
         </StackPanel>
-        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel" Command="{Binding CancelCommand}" Margin="4" Padding="16,7" Style="{StaticResource MaterialDesignOutlinedButton}" />
-            <Button Content="Save" Command="{Binding SaveCommand}" Margin="4" Padding="16,7" Style="{StaticResource MaterialDesignRaisedButton}" />
-        </StackPanel>
-    </Grid>
-    </ScrollViewer>
+        </Grid>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

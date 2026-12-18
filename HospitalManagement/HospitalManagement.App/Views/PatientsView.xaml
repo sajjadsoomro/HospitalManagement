@@ -16,8 +16,12 @@
                     Padding="18,8" Style="{StaticResource MaterialDesignRaisedButton}" />
         </Grid>
 
-        <TextBox Grid.Row="1" Text="{Binding SearchTerm, UpdateSourceTrigger=PropertyChanged}"
-                 materialDesign:HintAssist.Hint="Search by record number, name, phone, or email" Margin="0,16,0,12" />
+        <DockPanel Grid.Row="1" Margin="0,16,0,12">
+            <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearCommand}"/>
+            <DatePicker DockPanel.Dock="Right" Width="170" Margin="10,0" SelectedDate="{Binding BirthDate}" materialDesign:HintAssist.Hint="Date of birth"/>
+            <TextBox Text="{Binding SearchTerm, UpdateSourceTrigger=PropertyChanged}" MaxLength="254"
+                     materialDesign:HintAssist.Hint="Search by record number, name, phone, or email"/>
+        </DockPanel>
 
         <Grid Grid.Row="2">
             <Grid.RowDefinitions>
@@ -47,7 +51,7 @@
                                     <Button Content="History" Command="{Binding DataContext.HistoryCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" Margin="2"/>
                                     <Button Content="Edit" Command="{Binding DataContext.EditPatientInfoCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding Id}" Margin="2" />
-                                    <Button Content="Appointment" Command="{Binding DataContext.AddAppointmentInfoCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                    <Button Content="Book appointment" Command="{Binding DataContext.AddAppointmentInfoCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding Id}" Margin="2" />
                                 </StackPanel>
                             </DataTemplate>

@@ -40,7 +40,7 @@ public sealed class AppointmentsViewModel : BaseViewModel
             _ => _canManageAppointments && (_profile ?? SelectedAppointment?.Patient) != null);
         AddCommand = new RelayCommand(_ => EditorRequested?.Invoke(this, new AppointmentEditorRequestedEventArgs()), _ => _canManageAppointments);
         EditCommand = new RelayCommand(_ => EditorRequested?.Invoke(this, new AppointmentEditorRequestedEventArgs(SelectedAppointment)),
-            _ => _canManageAppointments && SelectedAppointment is { } a && !a.Status.IsFinal() && !a.NeedsReview(DateTime.Today));
+            _ => _canManageAppointments && SelectedAppointment is { } a && a.Status is AppointmentStatus.Pending or AppointmentStatus.Scheduled && !a.NeedsReview(DateTime.Today));
         RefreshCommand = new RelayCommand(_ => _ = RefreshAsync());
         ConfirmCommand = new RelayCommand(_ => _ = ChangeStatusAsync(AppointmentStatus.Scheduled), _ => CanChangeTo(AppointmentStatus.Scheduled));
         CheckInCommand = new RelayCommand(_ => _ = ChangeStatusAsync(AppointmentStatus.CheckedIn), _ => CanChangeTo(AppointmentStatus.CheckedIn));
@@ -145,6 +145,8 @@ public sealed class AppointmentsViewModel : BaseViewModel
               "Exceptions" => a.Status is AppointmentStatus.Cancelled or AppointmentStatus.NoShow,
               _ => a.Status.ToString() == Filter
           }).ToList();
+        if (Section == "Today") rows = rows.OrderBy(a => a.Status == AppointmentStatus.InProgress ? 0 : a.Status.IsFinal() ? 2 : 1)
+            .ThenBy(a => a.QueueRank).ThenBy(a => a.QueueNumber ?? int.MaxValue).ToList();
         if (Section is "History" or "All") rows.Reverse();
         _pages = Math.Max(1, (rows.Count + 24) / 25);
         _page = Math.Clamp(_page, 1, _pages);
@@ -187,6 +189,29 @@ public sealed class AppointmentsViewModel : BaseViewModel
         catch { StatusMessage = "Change history could not be loaded."; }
     }
 
+    public async Task RefreshMissedAsync()
+    {
+        var now = DateTime.Now;
+        if (_loading || !_all.Any(a => a.Status == AppointmentStatus.Scheduled &&
+            a.AppointmentDateTime >= now.Date && a.AppointmentDateTime < now)) return;
+        _loading = true;
+        try
+        {
+            var today = await _appointments.GetTodayAsync();
+            if (!string.IsNullOrEmpty(Note) || Outcome != null || !string.IsNullOrEmpty(ChangeText)) return;
+            var statuses = today.ToDictionary(a => a.Id, a => a.Status);
+            if (!_all.Any(a => a.Status == AppointmentStatus.Scheduled &&
+                statuses.TryGetValue(a.Id, out var status) && status != a.Status)) return;
+            var selected = SelectedAppointment?.Id;
+            _all = _all.Where(a => a.AppointmentDateTime.Date != now.Date && !statuses.ContainsKey(a.Id))
+                .Concat(today).OrderBy(a => a.AppointmentDateTime).ThenBy(a => a.Id).ToList();
+            Apply();
+            SelectedAppointment = Appointments.FirstOrDefault(a => a.Id == selected);
+        }
+        catch { StatusMessage = "Unable to update missed appointments. Refresh and try again."; }
+        finally { _loading = false; }
+    }
+
     public async Task RefreshAsync()
     {
         if (_loading) return;
@@ -207,7 +232,7 @@ public sealed class AppointmentsViewModel : BaseViewModel
     }
 
     private bool CanChangeTo(AppointmentStatus status) => _canManageAppointments && SelectedAppointment is not null
-        && !SelectedAppointment.NeedsReview(DateTime.Today) && AppointmentLifecycle.CanTransition(SelectedAppointment.Status, status);
+        && AppointmentLifecycle.CanTransitionOn(SelectedAppointment, status, DateTime.Today);
 
     private async Task ChangeStatusAsync(AppointmentStatus status)
     {
@@ -218,6 +243,7 @@ public sealed class AppointmentsViewModel : BaseViewModel
             StatusMessage = $"Appointment marked {status}.";
             await RefreshAsync();
         }
+        catch (QueueConflictException ex) { StatusMessage = ex.Message; }
         catch { StatusMessage = "Status could not be changed. Refresh and try again."; }
     }
 }

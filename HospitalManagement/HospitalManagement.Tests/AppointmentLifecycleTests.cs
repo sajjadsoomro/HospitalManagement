@@ -8,6 +8,20 @@ namespace HospitalManagement.Tests;
 
 public sealed class AppointmentLifecycleTests
 {
+    [Fact]
+    public void AutomaticNoShowRequiresOverdueScheduledVisitInProcessingWindow()
+    {
+        var now = new DateTime(2026, 12, 14, 11, 0, 0);
+        var missed = NoShowManager.Missed(now.Date, now).Compile();
+        foreach (var status in Enum.GetValues<AppointmentStatus>())
+            Assert.Equal(status == AppointmentStatus.Scheduled,
+                missed(new AppointmentModel { AppointmentDateTime = now.AddSeconds(-1), Status = status }));
+        foreach (var time in new[] { now, now.AddMinutes(1), now.Date.AddMinutes(-1) })
+            Assert.False(missed(new AppointmentModel { AppointmentDateTime = time, Status = AppointmentStatus.Scheduled }));
+        var beforeMidnight = new AppointmentModel { AppointmentDateTime = now.Date.AddMinutes(-1), Status = AppointmentStatus.Scheduled };
+        Assert.True(NoShowManager.Missed(now.Date.AddDays(-1), now).Compile()(beforeMidnight));
+    }
+
     [Theory]
     [InlineData(AppointmentStatus.Scheduled, AppointmentStatus.CheckedIn, true)]
     [InlineData(AppointmentStatus.CheckedIn, AppointmentStatus.InProgress, true)]
@@ -127,6 +141,45 @@ public sealed class AppointmentLifecycleTests
         Assert.Equal(13, Assert.Single(vm.Appointments).PatientId);
         vm.From = DateTime.Today;
         Assert.Empty(vm.Appointments);
+    }
+
+    [Fact]
+    public async Task BookingSearchRequiresSelectionAndRetainsIdentityUntilChanged()
+    {
+        var patients = new FakePatients(
+            new PatientModel { Id = 1, FirstName = "Alex", LastName = "Sample", DateOfBirth = new(1990, 5, 1),
+                MedicalRecordNumber = "MRN-A", PhoneNumber = "+49 (30) 123-456" },
+            new PatientModel { Id = 2, FirstName = "Alex", LastName = "Sample", DateOfBirth = new(1991, 5, 1),
+                MedicalRecordNumber = "MRN-B", PhoneNumber = "999" });
+        var vm = new CreateAppointmentViewModel(new FakeDoctors(), patients, new FakeAppointments(), new AllowAuthorization());
+        vm.Initialize(null, null);
+        vm.Search.SearchTerm = "samp";
+        vm.Search.BirthDate = new DateTime(1991, 5, 1);
+        await vm.Search.RefreshAsync();
+        Assert.Null(vm.SelectedPatient);
+        Assert.False(vm.SaveCommand.CanExecute(null));
+        vm.ChooseCommand.Execute(Assert.Single(vm.Search.Patients));
+        Assert.Contains("MRN-B", vm.PatientSummary);
+        vm.ChangeCommand.Execute(null);
+        Assert.True(vm.Searching);
+        Assert.Equal("samp", vm.Search.SearchTerm);
+        vm.Search.BirthDate = null;
+        foreach (var query in new[] { "4930123456", "mrn-a", "Alex Sample" })
+        {
+            vm.Search.SearchTerm = query;
+            await vm.Search.RefreshAsync();
+            Assert.Equal(query == "Alex Sample" ? 2 : 1, vm.Search.Patients.Count);
+            Assert.Null(vm.SelectedPatient);
+        }
+    }
+
+    [Fact]
+    public void SuggestionsExcludePastTimesExistingBookingsAndShiftEnd()
+    {
+        var day = new DateTime(2030, 1, 7);
+        var doctor = new DoctorModel { Schedule = "Mon 09:00-11:00" };
+        var times = DoctorScheduleFormatter.SuggestedTimes(doctor, day, day.AddHours(9.25), [day.AddHours(10)]);
+        Assert.Equal(new[] { day.AddHours(9.5), day.AddHours(10.5) }, times);
     }
 
     private static async Task WaitForAsync(Func<bool> condition)

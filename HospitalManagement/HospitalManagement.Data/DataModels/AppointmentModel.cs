@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace HospitalManagement.Data.DataModels
@@ -24,6 +24,11 @@ namespace HospitalManagement.Data.DataModels
         [Required]
         public AppointmentStatus Status { get; set; }  // Scheduled, Completed, Cancelled, etc.
 
+        [NotMapped] public int QueueRank { get; set; }
+        [NotMapped] public bool TokenAtCheckIn { get; set; }
+        [NotMapped] public int? QueueNumber { get; set; }
+        [NotMapped] public string QueueLabel => QueueNumber is int n ? $"#{n:D3}" : "—";
+
         // Navigation properties (optional but helpful for relationships)
         public virtual PatientModel? Patient { get; set; }
         public virtual DoctorModel? Doctor { get; set; }
@@ -44,12 +49,15 @@ namespace HospitalManagement.Data.DataModels
 
     public static class AppointmentLifecycle
     {
+        public static bool CanTransitionOn(AppointmentModel visit, AppointmentStatus next, DateTime today) =>
+            CanTransition(visit.Status, next) && (visit.AppointmentDateTime.Date == today.Date ||
+                (visit.AppointmentDateTime.Date > today.Date && next is AppointmentStatus.Cancelled or AppointmentStatus.Scheduled));
+
         public static bool CanTransition(AppointmentStatus current, AppointmentStatus next) =>
             (current, next) switch
             {
                 (AppointmentStatus.Pending, AppointmentStatus.Scheduled) => true,
                 (AppointmentStatus.Scheduled, AppointmentStatus.CheckedIn) => true,
-                (AppointmentStatus.Scheduled, AppointmentStatus.WalkIn) => true,
                 (AppointmentStatus.Scheduled, AppointmentStatus.NoShow) => true,
                 (AppointmentStatus.Active, AppointmentStatus.InProgress) => true,
                 (AppointmentStatus.Active, AppointmentStatus.Completed) => true,

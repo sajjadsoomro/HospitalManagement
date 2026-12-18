@@ -30,7 +30,8 @@ public sealed class PatientInfoViewModel : BaseViewModel
         _patientDataManager = patientDataManager;
         _patientsViewModel = patientsViewModel;
         _authorization = authorization;
-        SaveCommand = new AsyncRelayCommand(SaveAsync, () => CanSave);
+        SaveCommand = new AsyncRelayCommand(() => SaveForAsync(false), () => CanSave && !_saving);
+        SaveAndBookCommand = new AsyncRelayCommand(() => SaveForAsync(true), () => CanSave && CanBook && !_saving);
         ProceedWithDuplicateCommand = new AsyncRelayCommand(ProceedWithDuplicateAsync);
         MergeIntoSelectedCommand = new AsyncRelayCommand(MergeIntoSelectedAsync, () => SelectedDuplicate is not null);
         CancelCommand = new RelayCommand(_ => CloseWindow?.Invoke());
@@ -48,23 +49,45 @@ public sealed class PatientInfoViewModel : BaseViewModel
         !string.IsNullOrWhiteSpace(EditablePatient.PhoneNumber) && EditablePatient.DateOfBirth.Date <= DateTime.Today &&
         EditablePatient.DateOfBirth.Date >= DateTime.Today.AddYears(-125) && EditablePatient.ConsentToTreatment;
     public Action? CloseWindow { get; set; }
+    private bool _saving;
+    public PatientModel? SavedPatient { get; private set; }
+    public bool BookAfterSave { get; private set; }
+    public bool ReturningToBooking { get; private set; }
+    public bool CanBook => !ReturningToBooking && OriginalPatient is null && _authorization.HasPermission(AppPermission.ManageAppointments);
+    public string SaveLabel => ReturningToBooking ? "Save & Continue" : "Save";
+    public ICommand SaveAndBookCommand { get; }
     public ICommand SaveCommand { get; }
+
+    private async Task SaveForAsync(bool book)
+    {
+        if (_saving) return;
+        _saving = true;
+        BookAfterSave = book;
+        try { await SaveAsync(); }
+        finally { _saving = false; }
+    }
     public ICommand ProceedWithDuplicateCommand { get; }
     public ICommand MergeIntoSelectedCommand { get; }
     public ICommand CancelCommand { get; }
 
-    public async Task InitializeAsync(PatientModel? patient)
+    public async Task InitializeAsync(PatientModel? patient, bool returning = false, DateTime? birthDate = null)
     {
         Visits.Clear();
-        await LoadDoctorsAsync();
+        ReturningToBooking = returning;
+        SavedPatient = null;
+        BookAfterSave = false;
         OriginalPatient = patient;
-        EditablePatient = patient is null ? new PatientModel { DateOfBirth = DateTime.Today, MedicalRecordNumber = MedicalRecordNumberGenerator.Create() } : Copy(patient);
+        OnPropertyChanged(nameof(CanBook));
+        OnPropertyChanged(nameof(SaveLabel));
+        EditablePatient = patient is null ? new PatientModel { DateOfBirth = birthDate ?? DateTime.Today, MedicalRecordNumber = MedicalRecordNumberGenerator.Create() } : Copy(patient);
         PotentialDuplicates.Clear();
         SelectedDuplicate = null;
         _allowDuplicateSave = false;
         StatusMessage = string.Empty;
         OnPropertyChanged(nameof(IsDuplicateReviewVisible));
         OnPropertyChanged(nameof(CanSave));
+        try { await LoadDoctorsAsync(); }
+        catch { StatusMessage = "Could not load doctors."; }
         if (patient != null && _visits != null && _authorization.HasPermission(AppPermission.ReadAppointments))
         {
             try
@@ -77,7 +100,7 @@ public sealed class PatientInfoViewModel : BaseViewModel
         }
     }
 
-    public async void Initialize(PatientModel? patient) => await InitializeAsync(patient);
+    public async void Initialize(PatientModel? patient, bool returning = false, DateTime? birthDate = null) => await InitializeAsync(patient, returning, birthDate);
 
     private async Task SaveAsync()
     {
@@ -117,6 +140,7 @@ public sealed class PatientInfoViewModel : BaseViewModel
             target.EmergencyContactPhone = EditablePatient.EmergencyContactPhone?.Trim();
             target.ConsentToTreatment = true; target.ConsentCapturedUtc ??= DateTime.UtcNow;
             await _patientDataManager.UpdatePatientAsync(target);
+            SavedPatient = target;
             await _patientsViewModel.RefreshAsync(); StatusMessage = "Patient details merged into the selected existing record."; CloseWindow?.Invoke();
         }
         catch
@@ -136,6 +160,7 @@ public sealed class PatientInfoViewModel : BaseViewModel
         patient.DoctorId = patient.Doctor?.Id;
         patient.Doctor = null;
         if (OriginalPatient is null) await _patientDataManager.AddPatientAsync(patient); else await _patientDataManager.UpdatePatientAsync(patient);
+        SavedPatient = patient;
         await _patientsViewModel.RefreshAsync(); CloseWindow?.Invoke();
     }
 

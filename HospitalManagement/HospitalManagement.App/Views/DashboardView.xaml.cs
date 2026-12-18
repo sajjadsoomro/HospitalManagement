@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -25,7 +25,21 @@ namespace HospitalManagement.App.Views
         public DashboardView()
         {
             InitializeComponent();
-            DataContext = (DashboardViewModel)App.Host.Services.GetRequiredService<DashboardViewModel>();
+            var dashboard = App.Host.Services.GetRequiredService<DashboardViewModel>();
+            DataContext = dashboard;
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+            timer.Tick += async (_, _) =>
+            {
+                if (IsVisible && !dashboard.IsLoading && Window.GetWindow(this)?.IsEnabled == true)
+                    await dashboard.RefreshQueuesAsync();
+            };
+            Loaded += (_, _) => timer.Start();
+            Unloaded += (_, _) => timer.Stop();
+            dashboard.AppointmentRequested += () =>
+            {
+                var editor = App.Host.Services.GetRequiredService<CreateAppointmentWindow>();
+                editor.ShowFor(null, null, Window.GetWindow(this));
+            };
         }
     }
 }

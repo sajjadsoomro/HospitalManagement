@@ -1,4 +1,4 @@
-﻿using HospitalManagement.App.ViewModels;
+using HospitalManagement.App.ViewModels;
 using HospitalManagement.Data.DataModels;
 using Microsoft.Extensions.DependencyInjection;
 using System;
@@ -22,7 +22,10 @@ namespace HospitalManagement.App.Views
     /// </summary>
     public partial class PatientInfoWindow : Window
     {
-        public PatientInfoWindow(PatientModel? selectedPatient)
+        public PatientModel? SavedPatient => ((PatientInfoViewModel)DataContext).SavedPatient;
+        public bool BookAfterSave => ((PatientInfoViewModel)DataContext).BookAfterSave;
+
+        public PatientInfoWindow(PatientModel? selectedPatient, bool returning = false, DateTime? birthDate = null)
         {
             InitializeComponent();
 
@@ -30,7 +33,7 @@ namespace HospitalManagement.App.Views
             var viewModel = (PatientInfoViewModel)App.Host.Services.GetRequiredService<PatientInfoViewModel>();
 
             // Pass the selectedPatient to the ViewModel
-            viewModel.Initialize(selectedPatient);
+            viewModel.Initialize(selectedPatient, returning, birthDate);
 
             DataContext = viewModel;
 

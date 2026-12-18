@@ -8,13 +8,57 @@ button:hover{background:#e5f6f3}
 button:disabled{opacity:.55;cursor:wait}
 .primary{color:white;background:var(--teal);padding:13px 20px}
 .primary:hover{background:#006961}
+.page-actions{display:flex;flex-wrap:wrap;gap:10px}
+.lookup,.pagination{display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.lookup label:first-child{flex:2;min-width:min(100%,240px)}
+.lookup label:nth-child(2){flex:1;min-width:145px}
+.lookup input{min-width:0}
+.directory .lookup,.directory .pagination,.directory .matches>p{padding:18px 22px 0}
+.directory .matches{min-height:110px}
+.pagination{align-items:center;font-size:14px;color:#526b78;gap:4px}
+.pagination span{margin-right:auto}
+.matches{margin:12px 0}
+.patient-picker{margin-top:20px}
+dialog:has(.patient-picker){width:min(750px,96vw)}
+.patient-picker .matches{max-height:42dvh;overflow:auto;min-height:64px}
+.match{display:grid;grid-template-columns:1.35fr 1fr auto;align-items:center;gap:12px;width:100%;text-align:left;border-top:1px solid var(--line);color:#16394a;font-weight:400;padding:13px 10px}
+.match small{display:block;color:#567382;letter-spacing:0;font-size:13px;font-weight:400;margin-top:3px;overflow-wrap:anywhere}
+.match strong{color:var(--teal);font-size:14px;margin:0}
+.match:focus-visible{outline-offset:-3px;background:#e5f6f3}
+.identity{padding:14px 16px;margin-top:14px;border:1px solid #a6d9cd;border-radius:12px;background:#f0fbf8;overflow-wrap:anywhere}
+.identity p{margin:6px 0 0;font-size:14px}
+.slots{grid-column:1/-1;font-size:14px;color:#516976}
+.slots button{padding:7px 10px;background:#e6f4f2;margin:5px 5px 0 0}
+.slots button:hover{background:#c9e8e4}
+#booking-result{width:min(440px,94vw)}
+#print-token{border:1px solid var(--teal);padding:12px 18px}
+#token-slip{display:none}
+@media print{
+ @page{margin:0}
+ html:has(#booking-result[open]){background:white}
+ body:has(#booking-result[open])>:not(#token-slip),#booking-result::backdrop{display:none!important}
+ body:has(#booking-result[open] #print-token:not([hidden])) #token-slip{
+  display:block;width:min(100%,58mm);padding:4mm;margin:auto;text-align:center;
+  font:10pt/1.35 "Segoe UI",sans-serif;color:black;overflow-wrap:anywhere;break-inside:avoid
+ }
+ #token-slip strong{font-size:30pt;color:black;margin:2mm 0}
+ #token-slip div{border-block:1px dashed;padding:2mm 0;margin-bottom:3mm;white-space:pre-line}
+}
+#booking-token{color:#096450;background:#e4f7f1;padding:18px;margin:18px 0;border-radius:12px;text-align:center;font-weight:600}
+#booking-token strong{color:inherit;font-size:44px;margin:4px 0 0;font-variant-numeric:tabular-nums}
+#booking-details{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;margin-bottom:20px}
+dialog:has(.identity) footer{position:sticky;bottom:-28px;background:white;padding:10px 0}
+.identity button{float:right;padding:0 6px}
+#register,#save-book{border:1px solid var(--teal)}
+.directory td:last-child{white-space:normal;min-width:160px}
+@media(max-width:540px){.match{grid-template-columns:1fr auto}.match span:nth-child(2){grid-row:2}.match strong{grid-row:1/3;grid-column:2}.page-actions button{padding:10px 8px;font-size:14px}}
 svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
 #login{display:grid;grid-template-columns:1fr 1fr;background:white;min-height:100svh}
-.scene{margin:18px;border-radius:26px;overflow:hidden;background:linear-gradient(157deg,#dbf5ec,#aee6e8 60%,#e0f6e5);position:relative;padding:clamp(28px,4vw,85px);min-height:650px}
+.scene{margin:18px;border-radius:26px;overflow:hidden;background:linear-gradient(157deg,#dbf5ec,#aee6e8 60%,#e0f6e5);position:relative;padding:clamp(28px,4vw,85px);padding-top:min(4vw,7vh,85px);min-height:650px}
 .brand{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:650;letter-spacing:-.65px}
 .brand i{width:42px;height:42px;border-radius:13px;background:var(--teal);display:grid;place-items:center;flex:none}
 .brand i:before{content:'';width:25px;height:25px;background:white;clip-path:polygon(35% 0,65% 0,65% 35%,100% 35%,100% 65%,65% 65%,65% 100%,35% 100%,35% 65%,0 65%,0 35%,35% 35%)}
-.intro{position:relative;margin-top:clamp(50px,10vh,160px);z-index:1}
+.intro{position:relative;margin-top:clamp(24px,5vh,100px);z-index:1}
 small{font-size:12px;letter-spacing:2.5px;font-weight:700;color:#116e6d}
 h1{font-size:36px;line-height:1.1;letter-spacing:-1.5px;font-weight:650}
 .intro h1{font-size:min(4.65vw,7.3vh);letter-spacing:-.055em;margin-top:16px;line-height:1.04;color:#103d49}
@@ -57,26 +101,23 @@ header p{font-size:14px;margin-bottom:8px}
 .cards button:nth-child(4) svg{background:#fff1dc;color:#b57724}
 strong{display:block;font-size:32px;color:#143549;margin-bottom:10px}
 .panel{margin-top:28px;overflow:hidden}
-.summary{display:grid;grid-template-columns:1.55fr 1fr;gap:20px}
-.chart,.flow{display:flex;justify-content:space-between;padding:0 24px 20px;color:#526b78}
-.chart div{display:grid;gap:8px;justify-items:center;font-size:13px}
-.chart svg{width:30px;height:88px;stroke:none}
-.flow{width:100%;padding-bottom:13px;font-size:14px;font-weight:400}
+.serving{background:#08776e;color:white;font-size:19px;font-weight:650;letter-spacing:1px;padding:5px 13px;border-radius:8px;display:inline-block}
+.serving.idle{color:#738996;background:#f1f5f7}
+#sync{font-size:13px;color:#567382}
+.advance{background:#e2f5ee;padding:7px 12px}
 .sections,#filters{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:0 22px 18px}
 .sections button{background:#edf5f5}
 .sections [aria-pressed=true]{color:white;background:var(--teal)}
-.shortcuts{padding:18px 0 0}
 .shortcuts [data-section="Needs Review"],.notice{background:#fff1d8;color:#815513}
 .notice,.change{padding:14px 22px;margin-bottom:12px}
 .change{line-height:1.75;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
 #filters label{flex:1;min-width:135px}
 #filters input,#filters select{padding:9px}
 #visits td:last-child{white-space:normal;min-width:138px}
-.flow b,.chart b{color:#143549}
-@media(max-width:1050px){.summary{grid-template-columns:1fr;gap:0}}
 .panel header{padding:20px 24px}
 h2{font-size:21px;letter-spacing:-.5px}
 input[type=search]{max-width:280px;margin:0}
+.lookup input[type=search]{max-width:none;margin-top:8px}
 .scroll{overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
 th,td{border-top:1px solid #e8eff2;padding:16px 20px;max-width:320px;overflow-wrap:anywhere}
@@ -88,11 +129,31 @@ td button{padding:6px}
 .muted{background:#edf1f4;color:#56626a}
 .empty{text-align:center;padding:65px 20px}
 dialog{color:inherit;width:min(620px,96vw);padding:28px;max-height:90svh}
+dialog:has(.patient-fields){width:min(920px,96vw);padding:0;max-height:94dvh;overflow:hidden}
+#editor:has(.patient-fields){display:flex;flex-direction:column;max-height:calc(94dvh - 2px)}
+#editor:has(.patient-fields) h2{padding:18px 24px 12px}
+.patient-fields{overflow:auto;overscroll-behavior:contain;padding:4px 24px 16px}
+.patient-fields fieldset{margin:0;gap:12px 18px}
+.patient-fields label{min-width:0}
+.patient-fields :is(input:not([type=checkbox]),select,textarea){padding:9px 10px;margin-top:5px}
+.patient-fields textarea{resize:vertical;min-height:60px}
+.patient-fields details{margin-top:14px}
+.patient-fields ~ footer{flex:none;padding:12px 24px;border-top:1px solid var(--line)}
+.patient-fields + [role=alert]:not(:empty){margin:0 24px 8px;max-height:18dvh;overflow:auto}
+@media(min-width:800px){
+ .patient-fields fieldset{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .patient-fields label:has([name=address]),.patient-fields label:has(textarea){grid-column:span 2}
+}
 dialog::backdrop{background:#102f4299}
 fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:0;gap:18px;margin:24px 0;padding:0;min-width:0}
 .check{display:flex;align-items:center;gap:8px}
 .check input{width:18px;height:18px;margin:0;accent-color:var(--teal)}
 dialog footer{justify-content:flex-end}
+#confirmation{width:min(440px,94vw)}
+#confirm-detail{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;margin:16px 0 24px}
+#confirmation.warning .primary{background:#ac342b}
+#feedback{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:5;pointer-events:none}
+#feedback:not(:empty){background:#10564e;color:white;padding:13px 20px;border-radius:12px;box-shadow:0 6px 24px #10344326}
 @media(max-aspect-ratio:6/5){.scene img{object-fit:contain}}
 @media(max-width:850px){
  #login,#workspace{display:block}
@@ -110,3 +171,45 @@ dialog footer{justify-content:flex-end}
  h1{font-size:30px}
 }
 @media(max-width:540px){fieldset{grid-template-columns:1fr}.brand{font-size:18px}dialog{padding:18px}}
+#settings{padding:24px;max-width:920px}
+#settings p{line-height:1.55;margin:12px 0}
+#settings h2:not(:first-child){border-top:1px solid var(--line);margin-top:24px;padding-top:22px}
+#settings footer{display:flex;justify-content:flex-end;gap:12px}
+.overview{padding:18px 24px;display:flex;flex-direction:column;gap:12px}
+.overview h1{font-size:28px}
+.overview header p{margin-bottom:2px}
+.overview .shortcuts{padding:0;align-items:center}
+.overview .cards,.overview .panel{margin:0}
+.overview .cards{gap:10px}
+.overview .cards button{padding:12px 16px}
+.overview strong{margin:0 0 2px;font-size:25px}
+.overview .panel header{padding:8px 16px}
+.overview h2{font-size:18px}
+.queues{display:flex;align-items:center;gap:16px;padding:10px 16px}
+.queues h2{white-space:nowrap}
+.queues>div{display:flex;flex:1;flex-wrap:wrap;gap:6px;max-height:17dvh;overflow:auto}
+.queues button{display:flex;flex:auto;align-items:center;justify-content:space-between;gap:10px;background:#f4f8fa;color:#143549;overflow-wrap:anywhere;padding:6px 12px}
+.queues button:hover{background:#e2f5ee}
+.overview .serving{font-size:16px;padding:4px 10px}
+.overview .panel:last-child{display:flex;flex-direction:column;min-height:180px}
+.overview th,.overview td{padding:9px 14px}
+.overview th{position:sticky;top:0;z-index:1}
+.overview .empty{padding:24px}
+@media(min-width:851px) and (min-height:600px){
+ .overview{height:100dvh}
+ .overview>:not(:last-child){flex-shrink:0}
+ .overview .panel:last-child{flex:1}
+}
+@media(max-width:1150px){
+ .overview{padding:12px}
+ .overview .cards svg{display:none}
+ .overview .cards button,.overview td,.overview th{padding:8px;font-size:13px}
+ .overview .cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .overview header button{padding:8px}
+ .overview td:last-child{white-space:normal}
+}
+@media(max-width:650px){
+ .overview .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .queues{align-items:stretch;flex-direction:column;gap:6px}
+ .queues>div{flex:auto}
+}

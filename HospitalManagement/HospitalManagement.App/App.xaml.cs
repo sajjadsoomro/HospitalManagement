@@ -33,6 +33,7 @@ namespace HospitalManagement.App
             {
                 using var scope = Host.Services.CreateScope();
                 scope.ServiceProvider.GetRequiredService<HospitalDbContext>().Database.Migrate();
+                Host.Start();
             }
             catch (Exception)
             {
@@ -49,6 +50,7 @@ namespace HospitalManagement.App
         // Override OnExit to stop the host when the application exits
         protected override void OnExit(ExitEventArgs e)
         {
+            Host?.StopAsync().GetAwaiter().GetResult();
             Host?.Dispose();
             base.OnExit(e);
         }
@@ -70,6 +72,9 @@ namespace HospitalManagement.App
                     services.AddTransient<Func<HospitalManagement.Data.DataModels.UserModel?>>(sp =>
                         () => sp.GetRequiredService<Security.ISessionService>().CurrentUser);
                     services.AddTransient<AppointmentDataManager>();
+                    services.AddScoped<INoShowManager, NoShowManager>();
+                    services.AddHostedService<Services.NoShowWorker>();
+                    services.AddTransient<IQueueSettingsManager, QueueSettingsManager>();
                     services.AddTransient<IPatientDataManager, Security.AuthorizedPatientDataManager>();
                     services.AddTransient<IDoctorDataManager, Security.AuthorizedDoctorDataManager>();
                     services.AddTransient<IAppointmentDataManager, Security.AuthorizedAppointmentDataManager>();
@@ -106,6 +111,8 @@ namespace HospitalManagement.App
             // Register ViewModel
             services.AddTransient<MainWindowViewModel>();
             services.AddTransient<CreateAppointmentViewModel>();
+                    services.AddTransient<QueueSettingsViewModel>();
+                    services.AddTransient<QueueSettingsView>();
             services.AddTransient<DashboardViewModel>();
             services.AddSingleton<PatientsViewModel>();
                     services.AddSingleton<DoctorsViewModel>();

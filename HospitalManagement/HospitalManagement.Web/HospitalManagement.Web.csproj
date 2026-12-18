@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../HospitalManagement.Data/HospitalManagement.Data.csproj" />
+    <Compile Include="../HospitalManagement.App/Services/NoShowWorker.cs" Link="Services/NoShowWorker.cs" />
     <Compile Include="../HospitalManagement.App/Security/*.cs" Link="Security/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

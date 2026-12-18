@@ -2,40 +2,115 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
-        Title="Appointment" Width="700" SizeToContent="Height"
+        Title="Appointment" Width="840" SizeToContent="Height" MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea},Path=Height}"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show"/>
+        <DataTemplate x:Key="TokenSlip">
+            <StackPanel Background="White" Margin="8" TextBlock.TextAlignment="Center" TextBlock.Foreground="Black">
+                <TextBlock Text="Hospital Management" FontWeight="Bold"/>
+                <TextBlock Text="Queue token"/>
+                <TextBlock Text="{Binding PrintableToken}" FontSize="40" FontWeight="Bold" Margin="0,8"/>
+                <TextBlock Text="{Binding TokenVisit}" TextWrapping="Wrap" Margin="0,4"/>
+                <TextBlock Text="Please wait for your number to be called." TextWrapping="Wrap" Margin="0,8"/>
+            </StackPanel>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid>
+    <StackPanel x:Name="Confirmation" Visibility="Collapsed" Margin="26">
+        <TextBlock Text="Appointment confirmed" FontSize="22" FontWeight="SemiBold"/>
+        <Border Background="#E4F7F1" CornerRadius="10" Padding="18" Margin="0,18">
+            <TextBlock Text="{Binding TokenConfirmation}" TextAlignment="Center" TextWrapping="Wrap" FontSize="28" FontWeight="Bold" Foreground="#096450"/>
+        </Border>
+        <TextBlock Text="{Binding BookingDetails}" TextWrapping="Wrap" FontSize="16"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="Print token" Margin="0,0,12,0" Click="PrintTokenClick"
+                    Style="{StaticResource MaterialDesignOutlinedButton}" Visibility="{Binding CanPrintToken,Converter={StaticResource Show}}"/>
+            <Button x:Name="Done" Content="Done" IsDefault="True" Click="DoneClick"/>
+        </StackPanel>
+    </StackPanel>
+    <ScrollViewer x:Name="BookingForm" VerticalScrollBarVisibility="Auto">
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
-        <Grid Grid.Row="1">
-            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16" />
+            <StackPanel Visibility="{Binding Searching, Converter={StaticResource Show}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Clear" Command="{Binding Search.ClearCommand}" Margin="6"/>
+                    <DatePicker DockPanel.Dock="Right" SelectedDate="{Binding Search.BirthDate}" Width="160" Margin="8,4"
+                                materialDesign:HintAssist.Hint="Date of birth"/>
+                    <TextBox x:Name="SearchBox" MaxLength="254" Text="{Binding Search.SearchTerm, UpdateSourceTrigger=PropertyChanged}"
+                             materialDesign:HintAssist.Hint="Find patient by name, phone or MRN (Ctrl+K)" Margin="4"/>
+                </DockPanel>
+                <DockPanel Margin="4,12">
+                    <Button DockPanel.Dock="Right" Command="{Binding Search.NextPageCommand}" Content="Next" Margin="4"/>
+                    <Button DockPanel.Dock="Right" Command="{Binding Search.PreviousPageCommand}" Content="Previous" Margin="4"/>
+                    <TextBlock Text="{Binding Search.PageStatus}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <TextBlock Text="Same name found. Verify date of birth and record number." Foreground="#86540B" Margin="4"
+                           Visibility="{Binding Search.HasMatchingNames,Converter={StaticResource Show}}"/>
+                <ListBox x:Name="Results" ItemsSource="{Binding Search.Patients}" MaxHeight="270" HorizontalContentAlignment="Stretch">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Select" Command="{Binding DataContext.ChooseCommand,RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}"/>
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold"><Run Text="{Binding FirstName}"/> <Run Text="{Binding LastName}"/> · DOB <Run Text="{Binding DateOfBirth,StringFormat=dd/MM/yyyy}"/></TextBlock>
+                                    <TextBlock><Run Text="{Binding MedicalRecordNumber}"/> · <Run Text="{Binding PhoneNumber}"/></TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Content="＋ Register new patient" HorizontalAlignment="Left" Margin="4,12" Command="{Binding RegisterCommand}" Visibility="{Binding CanRegister,Converter={StaticResource Show}}"/>
+            </StackPanel>
+            <Border Visibility="{Binding HasPatient, Converter={StaticResource Show}}" Background="#E2F4F2" Padding="12" Margin="0,0,0,10">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Change" Command="{Binding ChangeCommand}" Visibility="{Binding CanChooseInitialStatus,Converter={StaticResource Show}}"/>
+                    <StackPanel>
+                        <TextBlock Text="{Binding PatientSummary}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Upcoming}" TextWrapping="Wrap" Foreground="#86540B"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+        <Grid Grid.Row="1" Visibility="{Binding HasPatient,Converter={StaticResource Show}}">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <ComboBox IsEnabled="{Binding CanChooseInitialStatus}" ItemsSource="{Binding Patients}" SelectedItem="{Binding SelectedPatient, UpdateSourceTrigger=PropertyChanged}"
-                      materialDesign:HintAssist.Hint="Patient *" Margin="4">
-                <ComboBox.ItemTemplate><DataTemplate><TextBlock><TextBlock.Text><MultiBinding StringFormat="{}{0} — {1} {2}"><Binding Path="MedicalRecordNumber"/><Binding Path="FirstName"/><Binding Path="LastName"/></MultiBinding></TextBlock.Text></TextBlock></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
-            <ComboBox Grid.Column="1" ItemsSource="{Binding Doctors}" SelectedItem="{Binding SelectedDoctor, UpdateSourceTrigger=PropertyChanged}"
+            <ComboBox ItemsSource="{Binding Departments}" SelectedItem="{Binding Department}" materialDesign:HintAssist.Hint="Department" Margin="4"/>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding MatchingDoctors}" SelectedItem="{Binding SelectedDoctor, UpdateSourceTrigger=PropertyChanged}"
                       DisplayMemberPath="DoctorName" materialDesign:HintAssist.Hint="Available clinician *" Margin="4" />
-            <DatePicker Grid.Row="1" SelectedDate="{Binding AppointmentDate, UpdateSourceTrigger=PropertyChanged}"
+            <DatePicker Grid.Row="1" Visibility="{Binding UsesTime,Converter={StaticResource Show}}" IsEnabled="{Binding CanChangeDate}" SelectedDate="{Binding AppointmentDate, UpdateSourceTrigger=PropertyChanged}"
                         materialDesign:HintAssist.Hint="Date *" Margin="4" />
-            <materialDesign:TimePicker Grid.Row="1" Grid.Column="1" Text="{Binding AppointmentTime, UpdateSourceTrigger=PropertyChanged}"
+            <materialDesign:TimePicker Grid.Row="1" Visibility="{Binding UsesTime,Converter={StaticResource Show}}" Grid.Column="1" SelectedTime="{Binding PickerTime, Mode=TwoWay}"
                                        materialDesign:HintAssist.Hint="Time *" Is24Hours="False" Margin="4" />
             <ComboBox Grid.Row="2" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding Status, UpdateSourceTrigger=PropertyChanged}"
                       materialDesign:HintAssist.Hint="Initial status *" IsEnabled="{Binding CanChooseInitialStatus}" Margin="4" />
-            <TextBlock Grid.Row="2" Grid.Column="1" Text="Use WalkIn only for an unscheduled arrival."
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding VisitHint}" TextWrapping="Wrap"
                        Foreground="#666" VerticalAlignment="Center" Margin="8" />
+            <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Visibility="{Binding UsesTime,Converter={StaticResource Show}}">
+                <TextBlock Text="{Binding SelectedDoctor.Schedule}" TextWrapping="Wrap" Margin="6"/>
+                <ItemsControl ItemsSource="{Binding Suggestions}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                        <Button Content="{Binding}" ContentStringFormat="{}{0:HH:mm}" Command="{Binding DataContext.ChooseTimeCommand,RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" Padding="8,4" Margin="3"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </Grid>
-        <TextBox Grid.Row="2" Text="{Binding ReasonToVisit, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
+        <TextBox Grid.Row="2" Visibility="{Binding HasPatient,Converter={StaticResource Show}}" Text="{Binding ReasonToVisit, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
                  materialDesign:HintAssist.Hint="Reason for visit" AcceptsReturn="True" Height="80" Margin="4,12,4,0" />
         <TextBlock Grid.Row="3" Text="{Binding StatusMessage}" Foreground="#8A1C1C" TextWrapping="Wrap" Margin="4,8" />
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Content="Cancel" Command="{Binding CancelCommand}" Margin="4" Padding="16,7"
+            <Button Content="Cancel" IsCancel="True" Command="{Binding CancelCommand}" Margin="4" Padding="16,7"
                     Style="{StaticResource MaterialDesignOutlinedButton}" />
-            <Button Content="Save" Command="{Binding SaveCommand}" Margin="4" Padding="16,7"
+            <Button Content="{Binding SaveLabel}" Visibility="{Binding HasPatient,Converter={StaticResource Show}}" Command="{Binding SaveCommand}" Margin="4" Padding="16,7"
                     Style="{StaticResource MaterialDesignRaisedButton}" />
         </StackPanel>
+    </Grid>
+    </ScrollViewer>
     </Grid>
 </Window>

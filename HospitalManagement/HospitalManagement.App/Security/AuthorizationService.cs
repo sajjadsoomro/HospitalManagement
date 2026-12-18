@@ -11,7 +11,8 @@ public enum AppPermission
     ManageDoctors,
     ReadAppointments,
     ManageAppointments,
-    AdministerUsers
+    AdministerUsers,
+    ManageSettings
 }
 
 public interface IAuthorizationService

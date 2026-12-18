@@ -27,6 +27,8 @@ public sealed class MainWindowViewModel : BaseViewModel
         if (authorization.HasPermission(AppPermission.AdministerUsers))
             Tabs.Add(new TabItemModel { Title = "Accounts", Icon = "AccountKey", Content = new AccountsView() });
 
+        if (authorization.HasPermission(AppPermission.ManageSettings))
+            Tabs.Add(new TabItemModel { Title = "Settings", Icon = "Cog", Content = new QueueSettingsView() });
         var visits = Tabs.FirstOrDefault(t => t.Content is AppointmentsView);
         if (visits?.Content.DataContext is AppointmentsViewModel worklist)
         {

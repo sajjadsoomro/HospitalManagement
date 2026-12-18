@@ -26,6 +26,10 @@ services.AddTransient<DoctorDataManager>();
 services.AddScoped<Func<HospitalManagement.Data.DataModels.UserModel?>>(sp =>
     () => sp.GetRequiredService<ISessionService>().CurrentUser);
 services.AddTransient<AppointmentDataManager>();
+services.AddScoped<IEncounterManager, EncounterManager>();
+services.AddScoped<INoShowManager, NoShowManager>();
+services.AddHostedService<HospitalManagement.App.Services.NoShowWorker>();
+services.AddTransient<IQueueSettingsManager, QueueSettingsManager>();
 services.AddScoped<IPatientDataManager, AuthorizedPatientDataManager>();
 services.AddScoped<IDoctorDataManager, AuthorizedDoctorDataManager>();
 services.AddScoped<IAppointmentDataManager, AuthorizedAppointmentDataManager>();
@@ -35,6 +39,11 @@ services.AddAuthentication("Hospital").AddCookie("Hospital", options =>
     options.Cookie.Name = "Hospital.Web";
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+    options.Events.OnCheckSlidingExpiration = ctx =>
+    {
+        if (ctx.Request.Path == "/api/queue") ctx.ShouldRenew = false;
+        return Task.CompletedTask;
+    };
     options.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = 401; return Task.CompletedTask; };
     options.Events.OnValidatePrincipal = async ctx =>
     {
@@ -60,6 +69,16 @@ app.Use(async (ctx, next) =>
         return;
     }
     try { await next(); }
+    catch (HospitalManagement.Data.DataModels.QueueConflictException ex)
+    {
+        ctx.Response.StatusCode = 409;
+        await ctx.Response.WriteAsJsonAsync(ex.Message);
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        ctx.Response.StatusCode = 409;
+        await ctx.Response.WriteAsJsonAsync("This visit has changed. Refresh the list before continuing.");
+    }
     catch (UnauthorizedAccessException) { ctx.Response.StatusCode = 403; }
     catch (Exception) when (!ctx.Response.HasStarted)
     {
@@ -96,7 +115,17 @@ app.MapPost("/login", async (Login input, HttpContext ctx, IUserDataManager user
     return Results.NoContent();
 });
 app.MapPost("/logout", (HttpContext ctx) => ctx.SignOutAsync("Hospital"));
-app.MapGroup("/api").RequireAuthorization().MapHospital();
+var api = app.MapGroup("/api").RequireAuthorization();
+api.AddEndpointFilter(async (context, next) =>
+{
+    var http = context.HttpContext;
+    var user = http.RequestServices.GetRequiredService<ISessionService>().CurrentUser;
+    if (user?.Role == HospitalManagement.Data.DataModels.UserRole.Doctor &&
+        http.Request.Path != "/api/workspace" && !http.Request.Path.StartsWithSegments("/api/clinic"))
+        return Results.StatusCode(403);
+    return await next(context);
+});
+api.MapHospital();
 app.Run();
 
 record Login(string Username, string Password);

@@ -7,16 +7,6 @@ using HospitalManagement.Data.DataModels;
 
 namespace HospitalManagement.App.ViewModels;
 
-public sealed class DashboardStatusSummary
-{
-    public required string Label { get; init; }
-    public required string Color { get; init; }
-    public int Count { get; init; }
-    public int Total { get; init; }
-    public double Percentage => Total == 0 ? 0 : Count * 100d / Total;
-    public string PercentageLabel => $"{Percentage:0}%";
-}
-
 public sealed class DashboardViewModel : BaseViewModel
 {
     private readonly IAppointmentDataManager _appointments;
@@ -32,7 +22,6 @@ public sealed class DashboardViewModel : BaseViewModel
     private int _completedToday;
     private int _cancelledToday;
     private int _noShowsToday;
-    private int _upcomingSevenDays;
     private bool _isLoading;
     private string _statusMessage = string.Empty;
     private string _lastUpdated = string.Empty;
@@ -49,14 +38,22 @@ public sealed class DashboardViewModel : BaseViewModel
         _doctors = doctors;
         _canReadPatients = authorization.HasPermission(AppPermission.ReadPatients);
         _canReadDoctors = authorization.HasPermission(AppPermission.ReadDoctors);
-        OpenVisitsCommand = new RelayCommand(value => VisitsRequested?.Invoke((string)value));
         RefreshCommand = new AsyncRelayCommand(RefreshAsync, () => !IsLoading);
+        CanBookAppointment = authorization.HasPermission(AppPermission.ManageAppointments);
+        NewAppointmentCommand = new RelayCommand(_ =>
+        {
+            if (!CanBookAppointment || IsLoading) return;
+            AppointmentRequested?.Invoke();
+            RefreshCommand.Execute(null);
+        }, _ => CanBookAppointment && !IsLoading);
+        OpenVisitsCommand = new RelayCommand(value => VisitsRequested?.Invoke((string)value));
         _ = RefreshAsync();
     }
 
     public ObservableCollection<AppointmentModel> TodaySchedule { get; } = new();
-    public ObservableCollection<AppointmentModel> UpcomingAppointments { get; } = new();
-    public ObservableCollection<DashboardStatusSummary> TodayStatus { get; } = new();
+    public bool CanBookAppointment { get; }
+    public ICommand NewAppointmentCommand { get; }
+    public event Action? AppointmentRequested;
     public ICommand RefreshCommand { get; }
 
     public int TotalPatients { get => _totalPatients; private set { _totalPatients = value; OnPropertyChanged(); } }
@@ -67,7 +64,6 @@ public sealed class DashboardViewModel : BaseViewModel
     public int CompletedToday { get => _completedToday; private set { _completedToday = value; OnPropertyChanged(); } }
     public int CancelledToday { get => _cancelledToday; private set { _cancelledToday = value; OnPropertyChanged(); } }
     public int NoShowsToday { get => _noShowsToday; private set { _noShowsToday = value; OnPropertyChanged(); } }
-    public int UpcomingSevenDays { get => _upcomingSevenDays; private set { _upcomingSevenDays = value; OnPropertyChanged(); } }
     public string PatientTotalDisplay => _canReadPatients ? TotalPatients.ToString("N0") : "Restricted";
     public string ClinicianTotalDisplay => _canReadDoctors ? ActiveClinicians.ToString("N0") : "Restricted";
     public bool IsLoading { get => _isLoading; private set { _isLoading = value; OnPropertyChanged(); CommandManager.InvalidateRequerySuggested(); } }
@@ -78,61 +74,60 @@ public sealed class DashboardViewModel : BaseViewModel
     public event Action<string>? VisitsRequested;
     public int NeedsReviewCount { get; private set; }
 
-    public async Task RefreshAsync()
+    public bool CanSeeQueues => _canReadDoctors;
+    public IReadOnlyList<DoctorQueue> Queues { get; private set; } = [];
+    private DateTime _loadedDay;
+    public Task RefreshAsync() => ReloadAsync(false);
+    public Task RefreshQueuesAsync() => ReloadAsync(_loadedDay == DateTime.Today);
+
+    private async Task ReloadAsync(bool live)
     {
         var generation = Interlocked.Increment(ref _loadGeneration);
         IsLoading = true;
         StatusMessage = string.Empty;
         try
         {
-            var appointments = (await _appointments.GetAllAppointmentsAsync())
+            var appointments = live ? await _appointments.GetTodayAsync() : (await _appointments.GetAllAppointmentsAsync())
                 .Where(a => a is not null).Cast<AppointmentModel>().ToList();
             var now = DateTime.Now;
             var today = now.Date;
             var tomorrow = today.AddDays(1);
-            var nextWeek = today.AddDays(8);
             var todayItems = appointments.Where(a => a.AppointmentDateTime >= today && a.AppointmentDateTime < tomorrow)
-                .OrderBy(a => a.AppointmentDateTime).ToList();
+                .OrderBy(a => a.Status == AppointmentStatus.InProgress ? 0 : a.Status.IsFinal() ? 2 : 1)
+                .ThenBy(a => a.QueueRank)
+                .ThenBy(a => a.QueueNumber ?? int.MaxValue)
+                .ThenBy(a => a.AppointmentDateTime)
+                .ThenBy(a => a.Id).ToList();
 
-            var patientCount = _canReadPatients ? (await _patients.GetAllPatientsAsync()).Count() : 0;
-            var clinicianCount = _canReadDoctors ? (await _doctors.GetAllDoctorsAsync()).Count(d => d.IsActive) : 0;
+            var patientCount = !live && _canReadPatients ? await _patients.CountAsync() : TotalPatients;
+            var clinicians = _canReadDoctors ? (await _doctors.GetAllDoctorsAsync()).ToList() : [];
             if (generation != _loadGeneration) return;
 
-            NeedsReviewCount = appointments.Count(a => a.NeedsReview(today));
+            _loadedDay = today;
+            Queues = DoctorQueue.Build(clinicians, todayItems, today);
+            OnPropertyChanged(nameof(Queues));
+            if (!live) NeedsReviewCount = appointments.Count(a => a.NeedsReview(today));
             OnPropertyChanged(nameof(NeedsReviewCount));
             TotalPatients = patientCount;
-            ActiveClinicians = clinicianCount;
+            ActiveClinicians = clinicians.Count(d => d.IsActive);
             TodayAppointments = todayItems.Count;
-            WaitingNow = todayItems.Count(a => a.Status is AppointmentStatus.CheckedIn or AppointmentStatus.WalkIn or AppointmentStatus.Active);
+            WaitingNow = todayItems.Count(a => DoctorQueue.IsWaiting(a.Status));
             InProgressNow = todayItems.Count(a => a.Status == AppointmentStatus.InProgress);
             CompletedToday = todayItems.Count(a => a.Status == AppointmentStatus.Completed);
             CancelledToday = todayItems.Count(a => a.Status == AppointmentStatus.Cancelled);
             NoShowsToday = todayItems.Count(a => a.Status == AppointmentStatus.NoShow);
-            UpcomingSevenDays = appointments.Count(a => a.AppointmentDateTime >= tomorrow && a.AppointmentDateTime < nextWeek
-                && a.Status is not AppointmentStatus.Cancelled and not AppointmentStatus.Completed and not AppointmentStatus.NoShow);
+
             OnPropertyChanged(nameof(PatientTotalDisplay));
             OnPropertyChanged(nameof(ClinicianTotalDisplay));
 
             TodaySchedule.Clear();
             foreach (var appointment in todayItems) TodaySchedule.Add(appointment);
-            UpcomingAppointments.Clear();
-            foreach (var appointment in appointments
-                         .Where(a => a.AppointmentDateTime >= now && a.Status is not AppointmentStatus.Cancelled and not AppointmentStatus.Completed and not AppointmentStatus.NoShow)
-                         .OrderBy(a => a.AppointmentDateTime).Take(8))
-                UpcomingAppointments.Add(appointment);
-
-            TodayStatus.Clear();
-            AddStatus("Scheduled", "#5B67D8", todayItems.Count(a => a.Status is AppointmentStatus.Scheduled or AppointmentStatus.Pending), todayItems.Count);
-            AddStatus("Waiting", "#F59E0B", WaitingNow, todayItems.Count);
-            AddStatus("In progress", "#0EA5A4", InProgressNow, todayItems.Count);
-            AddStatus("Completed", "#16A36A", CompletedToday, todayItems.Count);
-            AddStatus("Cancelled", "#DC5A5A", CancelledToday, todayItems.Count);
-            AddStatus("No show", "#7C6F9E", NoShowsToday, todayItems.Count);
-            LastUpdated = $"Updated {DateTime.Now:HH:mm}";
+            LastUpdated = $"Updated {DateTime.Now:HH:mm:ss} · Refreshes every 15 seconds";
         }
         catch
         {
-            StatusMessage = "Dashboard data could not be loaded. Check the database connection and try again.";
+            LastUpdated = "Refresh failed · Queue may be out of date";
+            StatusMessage = "Queue may be out of date. Check the database connection and try again.";
         }
         finally
         {
@@ -140,6 +135,4 @@ public sealed class DashboardViewModel : BaseViewModel
         }
     }
 
-    private void AddStatus(string label, string color, int count, int total) =>
-        TodayStatus.Add(new DashboardStatusSummary { Label = label, Color = color, Count = count, Total = total });
 }

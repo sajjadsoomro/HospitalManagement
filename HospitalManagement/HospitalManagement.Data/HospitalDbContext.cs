@@ -1,4 +1,4 @@
-﻿using HospitalManagement.Data.DataModels;
+using HospitalManagement.Data.DataModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace HospitalManagement.Data
@@ -11,6 +11,20 @@ namespace HospitalManagement.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            var notes = modelBuilder.Entity<EncounterNote>();
+            notes.HasIndex(n => new { n.AppointmentId, n.Revision }).IsUnique();
+            notes.HasOne<AppointmentModel>().WithMany().HasForeignKey(n => n.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+            notes.HasOne<PatientModel>().WithMany().HasForeignKey(n => n.PatientId).OnDelete(DeleteBehavior.Restrict);
+            notes.HasOne<DoctorModel>().WithMany().HasForeignKey(n => n.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            notes.HasOne<UserModel>().WithMany().HasForeignKey(n => n.AuthorId).OnDelete(DeleteBehavior.Restrict);
+
+            var tickets = modelBuilder.Entity<QueueTicket>();
+            tickets.HasKey(t => new { t.Day, t.DoctorId, t.Number });
+            tickets.HasIndex(t => new { t.Day, t.DoctorId, t.AppointmentId }).IsUnique();
+            tickets.HasOne<AppointmentModel>().WithMany().HasForeignKey(t => t.AppointmentId).OnDelete(DeleteBehavior.Restrict);
+            tickets.HasOne<DoctorModel>().WithMany().HasForeignKey(t => t.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<AppointmentModel>().Property(a => a.DoctorId).IsConcurrencyToken();
 
             // Configure one-to-many relationship between Patient and Appointment
             modelBuilder.Entity<AppointmentModel>()
@@ -143,10 +157,13 @@ namespace HospitalManagement.Data
                 });
         }
 
+        public DbSet<QueueSettingsRevision> QueueSettingsRevisions => Set<QueueSettingsRevision>();
         public DbSet<PatientModel> Patients { get; set; }  // DbSet for Patient
         public DbSet<DoctorModel> Doctors { get; set; }    // DbSet for Doctor
         public DbSet<AppointmentModel> Appointments { get; set; }  // DbSet for Appointment
         public DbSet<UserModel> Users { get; set; }
+        public DbSet<QueueTicket> QueueTickets => Set<QueueTicket>();
         public DbSet<AppointmentChange> AppointmentChanges => Set<AppointmentChange>();
+        public DbSet<EncounterNote> EncounterNotes => Set<EncounterNote>();
     }
 }

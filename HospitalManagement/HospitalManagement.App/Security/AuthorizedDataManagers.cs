@@ -16,6 +16,16 @@ public sealed class AuthorizedPatientDataManager : IPatientDataManager
 {
     private readonly PatientDataManager _inner; private readonly IAuthorizationService _authorization;
     public AuthorizedPatientDataManager(PatientDataManager inner, IAuthorizationService authorization) { _inner = inner; _authorization = authorization; }
+    public Task<PatientPage> SearchAsync(string term, DateTime? birthDate, int page, int size, CancellationToken token = default)
+    {
+        PermissionGuard.Demand(_authorization, AppPermission.ReadPatients);
+        return _inner.SearchAsync(term, birthDate, page, size, token);
+    }
+    public Task<int> CountAsync()
+    {
+        PermissionGuard.Demand(_authorization, AppPermission.ReadPatients);
+        return _inner.CountAsync();
+    }
     public Task<IEnumerable<PatientModel>> GetAllPatientsAsync() { PermissionGuard.Demand(_authorization, AppPermission.ReadPatients); return _inner.GetAllPatientsAsync(); }
     public Task<PatientModel?> GetPatientByIdAsync(int id) { PermissionGuard.Demand(_authorization, AppPermission.ReadPatients); return _inner.GetPatientByIdAsync(id); }
     public Task<IEnumerable<PatientModel>> FindPotentialDuplicatesAsync(PatientModel patient) { PermissionGuard.Demand(_authorization, AppPermission.ReadPatients); return _inner.FindPotentialDuplicatesAsync(patient); }
@@ -58,6 +68,7 @@ public sealed class AuthorizedAppointmentDataManager : IAppointmentDataManager
         {
             visit.Doctor = null;
             visit.DoctorId = 0;
+            visit.QueueNumber = null;
         }
         return visit;
     }
@@ -65,6 +76,11 @@ public sealed class AuthorizedAppointmentDataManager : IAppointmentDataManager
     {
         PermissionGuard.Demand(_authorization, AppPermission.ReadAppointments);
         return (await _inner.GetAllAppointmentsAsync()).Select(VisibleVisit).ToList();
+    }
+    public async Task<List<AppointmentModel>> GetTodayAsync()
+    {
+        PermissionGuard.Demand(_authorization, AppPermission.ReadAppointments);
+        return (await _inner.GetTodayAsync()).Select(VisibleVisit).OfType<AppointmentModel>().ToList();
     }
     public async Task<AppointmentModel?> GetAppointmentByIdAsync(int id)
     {
@@ -84,6 +100,11 @@ public sealed class AuthorizedAppointmentDataManager : IAppointmentDataManager
     {
         PermissionGuard.Demand(_authorization, AppPermission.ManageAppointments);
         return _inner.RecordOutcomeAsync(id, expected, outcome, note);
+    }
+    public Task<List<DateTime>> BookedTimesAsync(int doctorId, DateTime day, int? excludeId)
+    {
+        PermissionGuard.Demand(_authorization, AppPermission.ManageAppointments);
+        return _inner.BookedTimesAsync(doctorId, day, excludeId);
     }
     public int GetActiveAppointmentsCount() { PermissionGuard.Demand(_authorization, AppPermission.ReadAppointments); return _inner.GetActiveAppointmentsCount(); }
 }
